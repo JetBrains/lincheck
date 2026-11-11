@@ -81,6 +81,16 @@ def main():
                 if run([DATASTRUCTURES[strategy], *common], f"datastructures / {strategy}") != 0:
                     failed.append(f"datastructures/{strategy}")
     if not args.skip_reports:
+        results = args.results or ROOT / "results"
+        results.mkdir(parents=True, exist_ok=True)
+        spec = subprocess.run([str(ROOT / "report/system-spec"), "--results", str(results)], cwd=ROOT,
+                              capture_output=True, text=True)
+        if spec.returncode == 0:
+            (results / "system.txt").write_text(spec.stdout)
+            print(f"\n=== system specification written to {results / 'system.txt'}", flush=True)
+        else:
+            failed.append("system-spec")
+            print(spec.stderr, file=sys.stderr)
         cmd = [ROOT / "report/print-results", "--formats", *args.formats]
         if args.results:
             cmd += ["--results", str(args.results)]

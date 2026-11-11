@@ -1,0 +1,215 @@
+#!/usr/bin/env python3
+"""Report the specification of the machine and tool chain an experiment runs on, as `param: value` lines.
+
+Covers the hardware (CPU model, sockets, cores, threads, frequency, caches, RAM), virtualisation hints,
+the OS and kernel, the JDK, Gradle and LLVM versions the tools were built and run with, the tool revisions
+and patches recorded by `setup`, and, with `--results`, the run parameters found in the result records
+(timeouts, repetitions, JVM heap limits, dates).  `--json` prints the same data as JSON.
+"""
+import argparse
+import json
+import os
+import re
+import shutil
+import subprocess
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "eval" / "lib"))
+import evalcommon as ec  # noqa: E402
+
+
+def read(path):
+    try:
+        return Path(path).read_text().strip()
+    except OSError:
+        return None
+
+
+def run(cmd, timeout=15):
+    try:
+        out = subprocess.run(cmd, capture_output=True, text=True, timeout=timeout)
+        return (out.stdout + out.stderr).strip() if out.returncode == 0 else None
+    except (OSError, subprocess.TimeoutExpired):
+        return None
+
+
+def lscpu():
+    text = run(["lscpu"])
+    fields = {}
+    for line in (text or "").splitlines():
+        if ":" in line:
+            k, v = line.split(":", 1)
+            fields[k.strip()] = v.strip()
+    return fields
+
+
+def cpuinfo():
+    info = {"model": None, "mhz": []}
+    for line in (read("/proc/cpuinfo") or "").splitlines():
+        if line.startswith("model name") and info["model"] is None:
+            info["model"] = line.split(":", 1)[1].strip()
+        elif line.startswith("cpu MHz"):
+            info["mhz"].append(float(line.split(":", 1)[1]))
+    return info
+
+
+def meminfo_gib(key="MemTotal"):
+    for line in (read("/proc/meminfo") or "").splitlines():
+        if line.startswith(key + ":"):
+            return round(int(line.split()[1]) / 1024 / 1024, 1)
+    return None
+
+
+def hardware():
+    cpu = lscpu()
+    ci = cpuinfo()
+    spec = {}
+    vendor = read("/sys/devices/virtual/dmi/id/sys_vendor")
+    product = read("/sys/devices/virtual/dmi/id/product_name")
+    spec["machine"] = " ".join(x for x in (vendor, product) if x) or None
+    spec["cpu_model"] = cpu.get("Model name") or ci["model"]
+    spec["cpu_vendor"] = cpu.get("Vendor ID")
+    spec["cpu_architecture"] = cpu.get("Architecture") or os.uname().machine
+    spec["sockets"] = cpu.get("Socket(s)")
+    spec["cores_per_socket"] = cpu.get("Core(s) per socket")
+    spec["threads_per_core"] = cpu.get("Thread(s) per core")
+    spec["logical_cpus"] = str(os.cpu_count())
+    try:
+        spec["cpus_available_to_process"] = str(len(os.sched_getaffinity(0)))
+    except AttributeError:
+        spec["cpus_available_to_process"] = None
+    freq = cpu.get("CPU max MHz") or cpu.get("CPU MHz") or (f"{max(ci['mhz']):.0f}" if ci["mhz"] else None)
+    spec["cpu_max_mhz"] = freq
+    for cache in ("L1d cache", "L1i cache", "L2 cache", "L3 cache"):
+        if cache in cpu:
+            spec[cache.lower().replace(" ", "_")] = cpu[cache]
+    spec["hypervisor"] = cpu.get("Hypervisor vendor")
+    spec["virtualization"] = cpu.get("Virtualization type")
+    spec["container"] = "yes" if Path("/.dockerenv").exists() or "docker" in (read("/proc/1/cgroup") or "") or "containerd" in (read("/proc/1/cgroup") or "") else "unknown"
+    spec["memory_total_gib"] = meminfo_gib()
+    cg = read("/sys/fs/cgroup/memory.max")
+    spec["memory_cgroup_limit"] = (f"{int(cg) / 1024**3:.1f} GiB" if cg and cg.isdigit() else cg)
+    return spec
+
+
+def software():
+    spec = {}
+    os_release = {}
+    for line in (read("/etc/os-release") or "").splitlines():
+        if "=" in line:
+            k, v = line.split("=", 1)
+            os_release[k] = v.strip('"')
+    spec["os"] = os_release.get("PRETTY_NAME")
+    spec["kernel"] = f"{os.uname().sysname} {os.uname().release}"
+    spec["python"] = sys.version.split()[0]
+    spec["git"] = (run(["git", "--version"]) or "").replace("git version ", "") or None
+    jdk = ec.read_json(ec.RUNTIME / "jdk.json") if (ec.RUNTIME / "jdk.json").is_file() else None
+    java = None
+    for name in ("lincheck-datastructures", "lincheck-synthetic", "jmc"):
+        path = ec.RUNTIME / f"{name}.json"
+        if path.is_file():
+            java = ec.read_json(path)["java"]
+            break
+    java = java or (str(Path(jdk["java_home"]) / "bin" / "java") if jdk else shutil.which("java"))
+    if java and Path(java).is_file():
+        version = run([java, "-version"]) or ""
+        lines = [l.strip() for l in version.splitlines() if l.strip() and not l.startswith("Picked up")]
+        spec["jdk"] = " / ".join(lines[:2]) if lines else None
+        spec["jdk_home"] = str(Path(java).resolve().parent.parent)
+    else:
+        spec["jdk"] = None
+    for tool in ("lincheck", "jmc"):
+        props = ec.SOURCES / tool / "gradle" / "wrapper" / "gradle-wrapper.properties"
+        if props.is_file():
+            m = re.search(r"gradle-([\d.]+)-", props.read_text())
+            spec[f"gradle_{tool}"] = m.group(1) if m else None
+    genmc = ec.read_json(ec.RUNTIME / "genmc.json") if (ec.RUNTIME / "genmc.json").is_file() else None
+    if genmc:
+        m = re.search(r"Built with (LLVM [\d.]+)", genmc.get("version", ""))
+        spec["llvm_genmc"] = m.group(1) if m else None
+        compiler = run([genmc["cc"], "--version"])
+        spec["c_compiler"] = compiler.splitlines()[0] if compiler else genmc["cc"]
+        spec["genmc_build_type"] = genmc.get("build_type")
+    spec["cmake"] = (run(["cmake", "--version"]) or "").splitlines()[0].replace("cmake version ", "") if shutil.which("cmake") else None
+    return spec
+
+
+def tool_revisions():
+    spec = {}
+    for tool in ("lincheck", "jmc", "genmc"):
+        prov = ec.provenance(tool)
+        if prov is None:
+            spec[f"{tool}_revision"] = None
+            continue
+        if prov.get("source") == "local":
+            dirty = " (uncommitted changes)" if prov.get("dirty_files") else ""
+            spec[f"{tool}_revision"] = f"local checkout {prov.get('path')} at {(prov.get('git_head') or 'unknown')[:12]}{dirty}"
+        else:
+            spec[f"{tool}_revision"] = f"{prov['repo']} @ {prov['commit']}"
+        patches = prov.get("patches") or []
+        spec[f"{tool}_patches"] = ", ".join(Path(p).name for p in patches) if patches else "none"
+    return spec
+
+
+def jvm_heap(args):
+    for a in reversed(args):
+        if a.startswith("-Xmx"):
+            return a[4:]
+    return None
+
+
+def run_parameters(results_dir):
+    spec = {}
+    for name, label in (("lincheck-datastructures", "lincheck_datastructures"), ("lincheck-synthetic", "lincheck_synthetic"), ("jmc", "jmc")):
+        path = ec.RUNTIME / f"{name}.json"
+        if path.is_file():
+            spec[f"jvm_max_heap_{label}"] = jvm_heap(ec.read_json(path)["jvmArgs"]) or "JVM default"
+    records = []
+    for path in results_dir.glob("*/*/*.json"):
+        if path.parent.parent.name in ("synthetic", "datastructures"):
+            records.append(ec.read_json(path))
+    if not records:
+        spec["result_records"] = "0"
+        return spec
+    spec["result_records"] = str(len(records))
+    suites = {}
+    for r in records:
+        s = suites.setdefault(r["suite"], {"tools": set(), "cases": set(), "repeats": 0, "timeouts": set(), "starts": []})
+        s["tools"].add(r["tool"]); s["cases"].add(r["case"]); s["repeats"] = max(s["repeats"], r["repeat"])
+        s["timeouts"].add(r.get("timeout_seconds")); s["starts"].append(r.get("started_utc"))
+    for suite, s in sorted(suites.items()):
+        spec[f"{suite}_tools"] = ", ".join(sorted(s["tools"]))
+        spec[f"{suite}_cases"] = str(len(s["cases"]))
+        spec[f"{suite}_repetitions_max"] = str(s["repeats"])
+        spec[f"{suite}_timeout_seconds"] = ", ".join(str(int(t)) for t in sorted(t for t in s["timeouts"] if t is not None))
+        starts = sorted(x for x in s["starts"] if x)
+        spec[f"{suite}_run_dates_utc"] = f"{starts[0]} .. {starts[-1]}" if starts else None
+    heaps = {jvm_heap(r["command"]) for r in records if r["tool"] == "jmc"}
+    if heaps:
+        spec["jmc_run_max_heap"] = ", ".join(h or "JVM default" for h in sorted(heaps, key=str))
+    return spec
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("--results", type=Path, nargs="?", const=ec.RESULTS, default=None,
+                        help="also report the parameters of the runs recorded under this results root (default: results/)")
+    parser.add_argument("--json", action="store_true")
+    args = parser.parse_args()
+    spec = {"report_generated_utc": ec.utc_now()}
+    spec.update(hardware())
+    spec.update(software())
+    spec.update(tool_revisions())
+    if args.results is not None:
+        spec.update(run_parameters(args.results))
+    spec["times_unit"] = "seconds"
+    if args.json:
+        print(json.dumps(spec, indent=2))
+    else:
+        for k, v in spec.items():
+            print(f"{k}: {v if v is not None else 'unknown'}")
+
+
+if __name__ == "__main__":
+    main()

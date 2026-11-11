@@ -21,6 +21,7 @@ the checker under test is the public [JetBrains/lincheck](https://github.com/Jet
 | [`eval/synthetic/`](eval/synthetic/) | `lincheck-synthetic`, `jmc-synthetic`, `genmc-synthetic`: Table 6.2 drivers, [`cases.json`](eval/synthetic/cases.json), and the benchmark programs per tool. |
 | [`eval/datastructures/`](eval/datastructures/) | `lincheck-baseline`, `lincheck-eventstruct-sc`, `lincheck-eventstruct-jmm`: Table 6.1 drivers, [`cases.json`](eval/datastructures/cases.json), and the benchmark test classes. |
 | [`report/print-results`](report/print-results) | Renders `results/` into `results/reports/` as JSON, plain text, Markdown and LaTeX. |
+| [`report/system-spec`](report/system-spec) | Prints the machine, tool-chain, tool-revision and run-parameter specification as `param: value` lines. |
 | [`run-evaluation`](run-evaluation) | End-to-end: set-up, experiments, reports; each stage can be skipped. |
 | [`patches/`](patches/) | The artefact's changes to JMC and GenMC on top of the pinned upstream commits. |
 | `tools/` (git-ignored) | Fetched sources (`tools/src/<tool>`), builds and exported runtimes (`tools/runtime/*.json`). |
@@ -137,6 +138,41 @@ a Lincheck revision without them yields `null` fields, not errors.
 
 The `.tex` files contain a complete `table` environment and no preamble; include them with `\input{...}`
 in a document that loads `booktabs` and defines `\code` (for example `\newcommand{\code}[1]{\texttt{#1}}`).
+
+## Experimental setup of a run
+
+The paper's "experimental setup" paragraph is assembled from `report/system-spec`:
+
+```sh
+./report/system-spec              # machine and tool chain of this host, as `param: value` lines
+./report/system-spec --results    # plus the parameters of the runs recorded under results/
+./report/system-spec --json
+```
+
+It reports the machine (DMI vendor and product, virtualisation hints, container), the CPU
+(model, sockets, cores, threads, maximal frequency, caches), the RAM and any cgroup memory limit,
+the OS, kernel, Python and git versions, the JDK and Gradle versions the tools are built and run with,
+the LLVM, Clang, CMake and build type of GenMC, the revision and patches of every tool
+(from `tools/src/<tool>/EVAL-PROVENANCE.json`), and, with `--results`, the maximal JVM heaps,
+the tools, cases, repetitions, per-run timeouts and dates of the recorded runs.
+`run-evaluation` writes this listing to `results/system.txt` before rendering the reports,
+so a results directory carries its own setup description.
+
+Other facts about a run live next to the records:
+
+| Where | What |
+| --- | --- |
+| `results/<suite>/<tool>/<case>-rep<k>.json` | The record: status, counts, timings, the exact command and working directory, `started_utc`, a short `host` block, and the tool's `EVAL-PROVENANCE.json` content. |
+| `results/<suite>/<tool>/<case>-rep<k>/` | The run's `process.log` (stdout and stderr of the tool) and, for Lincheck runs, the one-method JUnit XML with `stdout.txt` / `stderr.txt`. |
+| `results/system.txt` | The `system-spec --results` listing saved by `run-evaluation`. |
+| `results/reports/summary.json` | The aggregated cells behind every table, with the number of records per suite. |
+| `tools/runtime/*.json` | The exported test runtimes: Java launcher, JVM arguments (heap, agent), classpath, working directory; `genmc.json` has the binary and its `--version` output. |
+| `tools/src/<tool>/EVAL-PROVENANCE.json` | Repository and commit (or local path and `HEAD`) plus the applied patches, written by `setup`. |
+
+Timing scopes differ between tools and are kept separate in the records:
+Lincheck's `tool_seconds` is the exploration loop, `junit_seconds` the JUnit method, `wall_seconds` the whole JVM;
+JMC's `tool_seconds` is the JUnit launcher inside the JVM; GenMC's `tool_seconds` is its own reported wall-clock time.
+The tables use `tool_seconds` for Table 6.2 and `junit_seconds` for Table 6.1 (the artefact's measure).
 
 ## Provenance of the benchmark sources
 
