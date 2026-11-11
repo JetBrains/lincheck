@@ -72,7 +72,8 @@ def main(strategy):
     parser.add_argument("--quick", action="store_true", help="run only the cases marked `quick` in cases.json")
     parser.add_argument("--repeats", type=int, default=1)
     parser.add_argument("--timeout", type=float, default=1800, help="wall-clock limit per cell in seconds")
-    parser.add_argument("--output", type=Path, default=ec.RESULTS, help="results root (default: results/)")
+    parser.add_argument("--output", type=lambda s: Path(s).resolve(), default=ec.RESULTS,
+                        help="results root (default: results/); resolved to an absolute path because the test JVM runs in the module directory")
     parser.add_argument("--jvm-arg", action="append", default=[], help="extra JVM argument for the test JVM")
     parser.add_argument("--resume", action="store_true", help="skip cells whose result file already exists")
     args = parser.parse_args()
