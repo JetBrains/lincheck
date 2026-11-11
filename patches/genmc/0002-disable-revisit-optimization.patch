@@ -1,0 +1,29 @@
+diff --git a/genmc/genmc/Verification/GenMCDriver.cpp b/genmc/genmc/Verification/GenMCDriver.cpp
+index a0d1865..a36926f 100644
+--- a/genmc/genmc/Verification/GenMCDriver.cpp
++++ b/genmc/genmc/Verification/GenMCDriver.cpp
+@@ -41,6 +41,7 @@
+ #include <sstream>
+ #include <string>
+ #include <system_error>
++#include <format>
+ 
+ using namespace std::string_literals;
+ 
+@@ -2950,8 +2951,6 @@ void GenMCDriver::calcRevisits(WriteLabel *sLab)
+ 	auto loads = getRevisitableApproximation(sLab);
+ 
+ 	GENMC_DEBUG(LOG(VerbosityLevel::Debug3, "Revisitable: {}", loads););
+-	if (tryOptimizeRevisits(sLab, loads))
+-		return;
+ 
+ 	/* If operating in estimation/random mode, don't actually revisit */
+ 	if (inEstimationMode() || inRandomMode()) {
+@@ -2960,7 +2959,6 @@ void GenMCDriver::calcRevisits(WriteLabel *sLab)
+ 		return;
+ 	}
+ 
+-	GENMC_DEBUG(LOG(VerbosityLevel::Debug3, "Revisitable (optimized): {}", loads););
+ 	for (auto *rLab : loads) {
+ 		auto br = constructBackwardRevisit(rLab, sLab);
+ 		if (!isMaximalExtension(*br))

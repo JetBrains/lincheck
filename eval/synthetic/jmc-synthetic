@@ -1,0 +1,45 @@
+#!/usr/bin/env python3
+"""Synthetic TruSt benchmarks (Table 6.2) under JMC (TruSt strategy).
+
+Each run starts a fresh JVM with JMC's exported test runtime (agent and classpath) and executes one
+method of the thesis's JMC test classes through JmcSingleTestRunner.  JMC's own
+`@JmcExpectExecutions` annotation checks the execution count; the record stores the count JMC logs.
+"""
+import os
+import re
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import synthetic_common as sc  # noqa: E402
+from synthetic_common import ec  # noqa: E402
+
+
+def run_one(case, repeat, args):
+    runtime = ec.runtime_file("jmc")
+    spec = case["jmc"]
+    work = ec.result_path("synthetic", "jmc", case["name"], repeat, args.output).with_suffix("")
+    work.mkdir(parents=True, exist_ok=True)
+    command = [runtime["java"], *runtime["jvmArgs"], *([f"-Xmx{args.heap}"] if args.heap else []),
+               "-cp", runtime["runnerClasspath"] + os.pathsep + runtime["classpath"],
+               runtime["runnerClass"], spec["class"], spec["method"]]
+    record = ec.base_record("synthetic", "jmc", case["name"], repeat, command, runtime["workingDir"], args.timeout)
+    record.update({"n": case["n"], "family": case["family"], "model": "SC", "expected_executions": spec["expected"],
+                   "test_class": spec["class"], "test_method": spec["method"]})
+    rc, wall, timed_out = ec.run_timed(command, runtime["workingDir"], work / "process.log", args.timeout)
+    output = (work / "process.log").read_text(errors="replace")
+    counts = re.findall(r"Model checking explored: (\d+) completed iterations", output)
+    blocked = re.findall(r"Model checking explored: (\d+) blocked iterations", output)
+    inner = re.findall(r"EVAL_JUNIT .* seconds=([\d.]+)", output)
+    record.update({"exit_code": rc, "wall_seconds": round(wall, 3), "timed_out": timed_out,
+                   "executions": int(counts[-1]) if counts else None,
+                   "blocked_iterations": int(blocked[-1]) if blocked else None,
+                   "tool_seconds": float(inner[-1]) if inner else None})
+    record["status"] = sc.classify(record["executions"], spec["expected"], rc, timed_out)
+    return record
+
+
+if __name__ == "__main__":
+    p = sc.parser("jmc", __doc__)
+    p.add_argument("--heap", help="explicit maximum heap for the JMC JVM, e.g. 512m (default: JVM default)")
+    sys.exit(sc.loop(p.parse_args(), "jmc", run_one))

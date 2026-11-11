@@ -1,0 +1,28 @@
+{
+  "_comment": "Numbers printed in the thesis (Tables 6.1 and 6.2) for comparison columns. Times in seconds; Table 6.1 values are mean and sample standard deviation over five runs; starred cells are detected failures.",
+  "datastructures": {
+    "ConcurrentHashMap":      {"baseline": [37.5, 1.9, false], "jmm": [32.1, 1.7, false], "sc": [81.5, 4.6, false]},
+    "ConcurrentLinkedQueue":  {"baseline": [32.7, 1.9, false], "jmm": [97.7, 2.4, false], "sc": [181.6, 5.1, false]},
+    "SPSCQueue":              {"baseline": [28.1, 0.8, false], "jmm": [9.9, 0.8, false], "sc": [7.0, 0.4, false]},
+    "LockFreeTaskQueue":      {"baseline": [31.3, 1.8, false], "jmm": [23.8, 1.4, false], "sc": [52.4, 2.1, false]},
+    "MPSCQueue":              {"baseline": [30.1, 1.7, false], "jmm": [30.4, 1.8, false], "sc": [36.3, 2.4, false]},
+    "SerializableQueue":      {"baseline": [88.4, 4.2, false], "jmm": [76.7, 4.4, false], "sc": [24.5, 3.5, false]},
+    "SkipListMap":            {"baseline": [36.1, 1.8, false], "jmm": [3.0, 0.3, true], "sc": [49.2, 3.7, false]},
+    "ConcurrentLinkedDeque":  {"baseline": [16.5, 0.7, true], "jmm": [34.3, 3.1, true], "sc": [6.8, 1.0, true]},
+    "MSQueue":                {"baseline": [1.6, 0.1, true], "jmm": [93.3, 1.4, true], "sc": [25.5, 1.5, true]},
+    "HashMap":                {"baseline": [0.2, 0.0, true], "jmm": [0.3, 0.0, true], "sc": [0.2, 0.0, true]},
+    "SingleWriterHashTable":  {"baseline": [0.2, 0.0, true], "jmm": [0.5, 0.1, true], "sc": [0.4, 0.1, true]},
+    "FAAQueue":               {"baseline": [0.4, 0.1, true], "jmm": [0.6, 0.1, true], "sc": [0.4, 0.1, true]}
+  },
+  "synthetic": {
+    "lastzero(10)": {"genmc": [3328, 0.4], "lincheck": [3328, 4.17], "jmc": [3328, 5.43]},
+    "lastzero(13)": {"genmc": [32768, 3.58], "lincheck": [32768, 27.5], "jmc": [32768, 64]},
+    "lastzero(15)": {"genmc": [147456, 15.54], "lincheck": [147456, 135], "jmc": [147456, 324]},
+    "exp-mem(7)":   {"genmc": [10080, 0.7], "lincheck": [10080, 11.1], "jmc": [10080, 18]},
+    "exp-mem(8)":   {"genmc": [80640, 6.8], "lincheck": [80640, 81], "jmc": [80640, 157]},
+    "exp-mem(9)":   {"genmc": [725760, 67.2], "lincheck": [725760, 1052], "jmc": [725760, 1566]},
+    "exp-mem-2(4)": {"genmc": [20736, 0.54], "lincheck": [3637, 4.53], "jmc": [20736, 15]},
+    "exp-mem-2(5)": {"genmc": [705600, 18], "lincheck": [52906, 38], "jmc": [705600, 601]},
+    "exp-mem-2(6)": {"genmc": [33177600, 979], "lincheck": [916855, 668], "jmc": [33177600, null]}
+  }
+}

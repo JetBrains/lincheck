@@ -1,0 +1,49 @@
+#!/usr/bin/env python3
+"""Synthetic TruSt benchmarks (Table 6.2) under GenMC.
+
+Each run invokes the GenMC binary built by `setup` on the thesis's C program with `-DN=<n>`
+(arguments from cases.json, `--sc --nthreads=1 --v1` by default) and records the number of
+complete executions and GenMC's own wall-clock time.  Peak RSS is recorded when GNU time is available.
+"""
+import re
+import shutil
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import synthetic_common as sc  # noqa: E402
+from synthetic_common import ec  # noqa: E402
+
+PROGRAMS = Path(__file__).resolve().parent / "genmc" / "programs"
+
+
+def run_one(case, repeat, args):
+    runtime = ec.runtime_file("genmc")
+    spec = case["genmc"]
+    work = ec.result_path("synthetic", "genmc", case["name"], repeat, args.output).with_suffix("")
+    work.mkdir(parents=True, exist_ok=True)
+    gnu_time = shutil.which("time") if Path("/usr/bin/time").is_file() else None
+    command = ([gnu_time, "-v"] if gnu_time else []) + [runtime["binary"], *sc.CASES["genmc_args"], *args.genmc_arg,
+               "--", f"-DN={case['n']}", str(PROGRAMS / spec["program"])]
+    record = ec.base_record("synthetic", "genmc", case["name"], repeat, command, PROGRAMS, args.timeout)
+    record.update({"n": case["n"], "family": case["family"], "model": "SC", "expected_executions": spec["expected"],
+                   "program": spec["program"], "genmc_version": runtime.get("version")})
+    rc, wall, timed_out = ec.run_timed(command, PROGRAMS, work / "process.log", args.timeout)
+    output = (work / "process.log").read_text(errors="replace")
+    counts = re.findall(r"Number of complete executions explored: (\d+)", output)
+    blocked = re.findall(r"Number of blocked executions seen: (\d+)", output)
+    inner = re.findall(r"Total wall-clock time: ([\d.]+)s", output)
+    rss = re.findall(r"Maximum resident set size \(kbytes\): (\d+)", output)
+    record.update({"exit_code": rc, "wall_seconds": round(wall, 3), "timed_out": timed_out,
+                   "executions": int(counts[-1]) if counts else None,
+                   "blocked_executions": int(blocked[-1]) if blocked else None,
+                   "tool_seconds": float(inner[-1]) if inner else None,
+                   "peak_rss_kb": int(rss[-1]) if rss else None})
+    record["status"] = sc.classify(record["executions"], spec["expected"], rc, timed_out)
+    return record
+
+
+if __name__ == "__main__":
+    p = sc.parser("genmc", __doc__)
+    p.add_argument("--genmc-arg", action="append", default=[], help="extra GenMC option (before `--`)")
+    sys.exit(sc.loop(p.parse_args(), "genmc", run_one))

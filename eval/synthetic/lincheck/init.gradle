@@ -1,0 +1,33 @@
+// Source overlay for the synthetic (TruSt) benchmarks: adds eval/synthetic/lincheck/src to the
+// Lincheck unit-test source set, whose helpers (`createStrategy`, `assertSame`, ...) the tests reuse,
+// and registers `evalExportSyntheticRuntime`.  The exported classpath also contains the
+// integration-test classes so that the shared SingleMethodRunner is available.
+gradle.projectsEvaluated {
+    allprojects { p ->
+        if (p.path == ':lincheck' && p.rootProject.name == 'lincheck') {
+            def overlay = new File(System.getProperty('eval.synthetic.src'))
+            assert new File(overlay, 'ThesisTrustTests.kt').isFile()
+            p.sourceSets.test.java.srcDir(overlay)
+            p.tasks.register('evalExportSyntheticRuntime') {
+                dependsOn(p.tasks.named('testClasses'))
+                dependsOn(':integration-test:lincheck:classes')
+                doLast {
+                    def t = p.tasks.named('test').get()
+                    def runner = new File(p.rootProject.projectDir, 'integration-test/lincheck/build/classes/java/main')
+                    assert new File(runner, 'org/jetbrains/lincheck_test/datastructures/eventstructure/SingleMethodRunner.class').isFile()
+                    def runtime = [java: t.javaLauncher.get().executablePath.asFile.absolutePath,
+                                   jvmArgs: t.allJvmArgs,
+                                   classpath: t.classpath.asPath + File.pathSeparator + runner.absolutePath,
+                                   workingDir: t.workingDir.absolutePath,
+                                   runnerClass: 'org.jetbrains.lincheck_test.datastructures.eventstructure.SingleMethodRunner']
+                    def out = new File(System.getProperty('eval.runtime.out'), 'lincheck-synthetic.json')
+                    out.parentFile.mkdirs()
+                    out.text = groovy.json.JsonOutput.prettyPrint(groovy.json.JsonOutput.toJson(runtime)) + '\n'
+                }
+            }
+            p.tasks.withType(Test).configureEach {
+                maxParallelForks = 1
+            }
+        }
+    }
+}

@@ -1,0 +1,7 @@
+# Downloaded tool sources, builds and exported runtimes
+/tools/
+# Collected results (keep the directory and generated reports out of version control)
+/results/*
+!/results/.gitkeep
+__pycache__/
+*.pyc

@@ -1,0 +1,97 @@
+#!/usr/bin/env python3
+"""Run the whole evaluation: set-up, experiments, reports.
+
+Each stage can be skipped: `--skip-setup` reuses the tools under tools/, `--skip-experiments` only
+regenerates the reports from results/, `--skip-reports` stops after the experiments.
+`--quick` runs the small smoke subset marked in the cases files instead of the full matrix.
+"""
+import argparse
+import subprocess
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent
+EVAL = ROOT / "eval"
+SYNTHETIC = {"lincheck": EVAL / "synthetic/lincheck-synthetic", "jmc": EVAL / "synthetic/jmc-synthetic",
+             "genmc": EVAL / "synthetic/genmc-synthetic"}
+DATASTRUCTURES = {"baseline": EVAL / "datastructures/lincheck-baseline", "sc": EVAL / "datastructures/lincheck-eventstruct-sc",
+                  "jmm": EVAL / "datastructures/lincheck-eventstruct-jmm"}
+
+
+def run(cmd, label):
+    print(f"\n=== {label}: {' '.join(str(c) for c in cmd)}", flush=True)
+    return subprocess.run([str(c) for c in cmd], cwd=ROOT).returncode
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("--skip-setup", action="store_true")
+    parser.add_argument("--skip-experiments", action="store_true")
+    parser.add_argument("--skip-reports", action="store_true")
+    parser.add_argument("--quick", action="store_true", help="smoke subset: one synthetic case per tool, one data structure per strategy")
+    parser.add_argument("--suites", nargs="+", choices=["synthetic", "datastructures"], default=["synthetic", "datastructures"])
+    parser.add_argument("--tools", nargs="+", choices=list(SYNTHETIC), default=list(SYNTHETIC), help="synthetic tools to run")
+    parser.add_argument("--strategies", nargs="+", choices=list(DATASTRUCTURES), default=list(DATASTRUCTURES))
+    parser.add_argument("--repeats", type=int, help="repetitions per cell (default: 1)")
+    parser.add_argument("--thesis-repeats", action="store_true", help="synthetic: use the artefact's per-case repetition counts")
+    parser.add_argument("--timeout", type=float, help="wall-clock limit per run in seconds (default: driver default)")
+    parser.add_argument("--resume", action="store_true", help="skip cells that already have a result record")
+    parser.add_argument("--results", type=Path, help="results root (default: results/)")
+    parser.add_argument("--lincheck-source", metavar="PATH", help="set-up: local Lincheck checkout instead of the pinned commit")
+    parser.add_argument("--jdk", metavar="JAVA_HOME", help="set-up: JDK 17 to use")
+    parser.add_argument("--formats", nargs="+", choices=["json", "txt", "md", "tex"], default=["json", "txt", "md", "tex"])
+    parser.add_argument("--with-thesis", action="store_true", help="reports: add the thesis's published numbers")
+    args = parser.parse_args()
+
+    if not args.skip_setup:
+        cmd = [ROOT / "setup"]
+        tools = set()
+        if "synthetic" in args.suites:
+            tools |= set(args.tools)
+        if "datastructures" in args.suites:
+            tools.add("lincheck")
+        cmd += ["--tools", *sorted(tools)]
+        if args.lincheck_source:
+            cmd += ["--lincheck-source", args.lincheck_source]
+        if args.jdk:
+            cmd += ["--jdk", args.jdk]
+        if run(cmd, "set-up") != 0:
+            sys.exit("set-up failed")
+
+    common = []
+    if args.quick:
+        common.append("--quick")
+    if args.repeats is not None:
+        common += ["--repeats", str(args.repeats)]
+    if args.timeout is not None:
+        common += ["--timeout", str(args.timeout)]
+    if args.resume:
+        common.append("--resume")
+    if args.results:
+        common += ["--output", str(args.results)]
+    failed = []
+    if not args.skip_experiments:
+        if "synthetic" in args.suites:
+            for tool in args.tools:
+                extra = ["--thesis-repeats"] if args.thesis_repeats and args.repeats is None else []
+                if run([SYNTHETIC[tool], *common, *extra], f"synthetic / {tool}") != 0:
+                    failed.append(f"synthetic/{tool}")
+        if "datastructures" in args.suites:
+            for strategy in args.strategies:
+                if run([DATASTRUCTURES[strategy], *common], f"datastructures / {strategy}") != 0:
+                    failed.append(f"datastructures/{strategy}")
+    if not args.skip_reports:
+        cmd = [ROOT / "report/print-results", "--formats", *args.formats]
+        if args.results:
+            cmd += ["--results", str(args.results)]
+        if args.with_thesis:
+            cmd.append("--with-thesis")
+        if run(cmd, "reports") != 0:
+            failed.append("reports")
+    if failed:
+        print("\nStages with failed runs: " + ", ".join(failed), file=sys.stderr)
+        sys.exit(1)
+
+
+if __name__ == "__main__":
+    main()

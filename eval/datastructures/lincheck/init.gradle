@@ -1,0 +1,27 @@
+// Source overlay for the data-structure benchmarks: the checker itself is built unchanged.
+// Adds eval/datastructures/lincheck/src to the Lincheck integration-test module and registers
+// `evalExportRuntime`, which writes the test JVM launcher, arguments, classpath and working
+// directory so that the drivers can start one fresh JVM per cell without Gradle.
+gradle.beforeProject { p ->
+    if (p.path == ':integration-test:lincheck' && p.rootProject.name == 'lincheck') {
+        p.afterEvaluate {
+            def overlay = new File(System.getProperty('eval.datastructures.src'))
+            assert new File(overlay, 'SingleMethodRunner.java').isFile()
+            p.sourceSets.main.java.srcDir(overlay)
+            p.tasks.register('evalExportRuntime') {
+                dependsOn(p.tasks.named('classes'))
+                doLast {
+                    def testTask = p.tasks.named('integrationTest').get()
+                    def runtime = [java: testTask.javaLauncher.get().executablePath.asFile.absolutePath,
+                                   jvmArgs: testTask.allJvmArgs,
+                                   classpath: testTask.classpath.asPath,
+                                   workingDir: testTask.workingDir.absolutePath,
+                                   runnerClass: 'org.jetbrains.lincheck_test.datastructures.eventstructure.SingleMethodRunner']
+                    def out = new File(System.getProperty('eval.runtime.out'), 'lincheck-datastructures.json')
+                    out.parentFile.mkdirs()
+                    out.text = groovy.json.JsonOutput.prettyPrint(groovy.json.JsonOutput.toJson(runtime)) + '\n'
+                }
+            }
+        }
+    }
+}

@@ -1,0 +1,67 @@
+#!/usr/bin/env python3
+"""Synthetic TruSt benchmarks (Table 6.2) under Lincheck's event-structure strategy, SC memory model.
+
+Each run starts a fresh test JVM from the runtime exported by `setup` and executes one method of the
+ported `ThesisTrustTests` through SingleMethodRunner.  The record holds the number of completed
+executions, whether the search was exhausted, the exploration time, and the strategy statistics.
+"""
+import re
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import synthetic_common as sc  # noqa: E402
+from synthetic_common import ec  # noqa: E402
+
+CLASS = "org.jetbrains.kotlinx.lincheck_test.strategy.eventstructure.ThesisTrustTests"
+
+
+def run_one(case, repeat, args):
+    runtime = ec.runtime_file("lincheck-synthetic")
+    spec = case["lincheck"]
+    work = ec.result_path("synthetic", "lincheck", case["name"], repeat, args.output).with_suffix("")
+    work.mkdir(parents=True, exist_ok=True)
+    command = [runtime["java"], *runtime["jvmArgs"], "-Dlincheck.logLevel=INFO",
+               *([f"-Deval.invocations={args.budget}"] if args.budget else []),
+               "-cp", runtime["classpath"], runtime["runnerClass"], CLASS, spec["method"], str(work)]
+    record = ec.base_record("synthetic", "lincheck", case["name"], repeat, command, runtime["workingDir"], args.timeout)
+    record.update({"n": case["n"], "family": case["family"], "model": "SC", "expected_executions": spec["expected"],
+                   "test_class": CLASS, "test_method": spec["method"]})
+    rc, wall, timed_out = ec.run_timed(command, runtime["workingDir"], work / "process.log", args.timeout)
+    record.update({"exit_code": rc, "wall_seconds": round(wall, 3), "timed_out": timed_out, "executions": None,
+                   "exhausted": None, "tool_seconds": None, "junit_seconds": None, "invocation_budget": None,
+                   "exploration_failure": None, "stats": None, "exploration": None})
+    xml = work / f"TEST-{CLASS}.xml"
+    exhausted = True
+    if not timed_out and xml.is_file():
+        seconds, failure, out, err = ec.junit_single_result(xml, spec["method"])
+        record["junit_seconds"] = seconds
+        marker = re.search(r"EVAL_RESULT outcomes=(\d+) exhausted=(\w+) seconds=(\S+) failure=(\S+)", out)
+        budget = re.search(r"EVAL_BUDGET invocations=(\d+)", out)
+        if budget:
+            record["invocation_budget"] = int(budget.group(1))
+        if marker:
+            record["executions"] = int(marker.group(1))
+            exhausted = marker.group(2) == "true"
+            record["exhausted"] = exhausted
+            record["tool_seconds"] = float(marker.group(3))
+            record["exploration_failure"] = None if marker.group(4) == "null" else marker.group(4)
+        stats = out.split("Stats: ")
+        if len(stats) > 1:
+            record["stats"] = ec.parse_stats_block(stats[-1])
+        record["exploration"] = ec.parse_lincheck_exploration(err)
+        if failure is not None:
+            record["junit_failure"] = failure[:4000]
+    if timed_out:
+        progress = re.findall(r"EVAL_PROGRESS completed=(\d+)", (work / "stdout.txt").read_text()) if (work / "stdout.txt").is_file() else []
+        record["completed_lower_bound"] = int(progress[-1]) if progress else 0
+    record["status"] = sc.classify(record["executions"], spec["expected"], rc, timed_out, exhausted)
+    if record.get("exploration_failure"):
+        record["status"] = "EXPLORATION_FAILURE"
+    return record
+
+
+if __name__ == "__main__":
+    p = sc.parser("lincheck", __doc__)
+    p.add_argument("--budget", type=int, help="override the invocation cap of every case (default: the artefact's per-case caps)")
+    sys.exit(sc.loop(p.parse_args(), "lincheck", run_one))

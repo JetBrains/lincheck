@@ -1,0 +1,10 @@
+#!/usr/bin/env python3
+"""Data structures under the event-structure strategy with the sequentially consistent memory model."""
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import ds_driver
+
+if __name__ == "__main__":
+    sys.exit(ds_driver.main("sc"))

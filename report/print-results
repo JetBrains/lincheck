@@ -1,0 +1,350 @@
+#!/usr/bin/env python3
+"""Turn the collected result records into tables: JSON, plain text, Markdown and LaTeX.
+
+Reads every `results/<suite>/<tool>/*.json` record written by the eval drivers, aggregates repetitions
+(mean and sample standard deviation of the times), and writes the tables to `results/reports/`.
+The LaTeX output reproduces the layout of the thesis's Tables 6.1 and 6.2 in stand-alone files
+(`\\begin{table}` ... `\\end{table}`, booktabs) that a paper can pull in with `\\input`.
+"""
+import argparse
+import json
+import statistics
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "eval" / "lib"))
+import evalcommon as ec  # noqa: E402
+
+HERE = Path(__file__).resolve().parent
+DS_CASES = json.loads((ec.ROOT / "eval/datastructures/cases.json").read_text())
+SYN_CASES = json.loads((ec.ROOT / "eval/synthetic/cases.json").read_text())
+THESIS = json.loads((HERE / "thesis-reference.json").read_text())
+STRATEGIES = ["baseline", "jmm", "sc"]          # thesis column order: Lincheck(Old), JRC11, SC
+SYN_TOOLS = ["genmc", "lincheck", "jmc"]        # thesis column order
+SYN_LABELS = {"genmc": "GenMC", "lincheck": "Lincheck+", "jmc": "JMC"}
+
+
+# ---- loading and aggregation ----------------------------------------------------------------------
+def load(results_dir):
+    records = {"datastructures": [], "synthetic": []}
+    for suite in records:
+        for path in sorted((results_dir / suite).glob("*/*.json")):
+            records[suite].append(ec.read_json(path))
+    return records
+
+
+def mean_sd(values):
+    values = [v for v in values if v is not None]
+    if not values:
+        return None, None, 0
+    return statistics.mean(values), (statistics.stdev(values) if len(values) > 1 else None), len(values)
+
+
+def aggregate_datastructures(records):
+    table = {}
+    for case in DS_CASES["cases"]:
+        row = {}
+        for strategy in STRATEGIES:
+            runs = [r for r in records if r["case"] == case["name"] and r["strategy"] == strategy]
+            if not runs:
+                continue
+            ok = [r for r in runs if r["status"] in ("NO_FAILURE",) or r.get("bug_detected")]
+            mean, sd, n = mean_sd([r["junit_seconds"] for r in ok])
+            expl = [r["exploration"] for r in ok if r.get("exploration")]
+            def emean(key):
+                vals = [e.get(key) for e in expl]
+                vals = [v for v in vals if v is not None]
+                return statistics.mean(vals) if vals else None
+            def evmean(key):
+                vals = [e["events"].get(key) for e in expl if e.get("events")]
+                vals = [v for v in vals if v is not None]
+                return statistics.mean(vals) if vals else None
+            row[strategy] = {
+                "runs": len(runs), "timed_runs": n, "statuses": sorted({r["status"] for r in runs}),
+                "bug_detected": any(r.get("bug_detected") for r in runs),
+                "time_mean": mean, "time_sd": sd,
+                "invocations": emean("invocations"), "consistent": emean("consistent"),
+                "inconsistent": emean("inconsistent"), "discarded": emean("discarded"),
+                "graphs_considered": emean("graphs_considered"),
+                "events": {k: evmean(k) for k in ("avg_execution_events", "avg_event_structure_events",
+                                                   "max_execution_events", "max_event_structure_events",
+                                                   "event_structure_to_execution_ratio")} if any(e.get("events") for e in expl) else None,
+            }
+        if row:
+            table[case["name"]] = row
+    return table
+
+
+def aggregate_synthetic(records):
+    table = {}
+    for case in SYN_CASES["cases"]:
+        row = {}
+        for tool in SYN_TOOLS:
+            runs = [r for r in records if r["case"] == case["name"] and r["tool"] == tool]
+            if not runs:
+                continue
+            passed = [r for r in runs if r["status"] == "PASS"]
+            times = [r["tool_seconds"] if r["tool_seconds"] is not None else r["wall_seconds"] for r in passed]
+            mean, sd, n = mean_sd(times)
+            counts = sorted({r["executions"] for r in runs if r["executions"] is not None})
+            row[tool] = {"runs": len(runs), "passed": len(passed), "statuses": sorted({r["status"] for r in runs}),
+                         "executions": counts[0] if len(counts) == 1 else counts or None,
+                         "expected_executions": case[tool]["expected"],
+                         "time_mean": mean, "time_sd": sd, "timed_runs": n,
+                         "timeout": any(r["status"] == "TIMEOUT" for r in runs)}
+        if row:
+            table[case["name"]] = row
+    return table
+
+
+# ---- formatting helpers ---------------------------------------------------------------------------
+def fmt_time(mean, sd, unit=" s"):
+    if mean is None:
+        return "–"
+    return f"{mean:.1f} ± {sd:.1f}{unit}" if sd is not None else f"{mean:.1f}{unit}"
+
+
+def fmt_int(v):
+    if v is None:
+        return "–"
+    return f"{v:,.0f}"
+
+
+def fmt_float(v, digits=2):
+    return "–" if v is None else f"{v:.{digits}f}"
+
+
+def text_table(headers, rows):
+    widths = [max(len(str(h)), *(len(str(r[i])) for r in rows)) if rows else len(str(h)) for i, h in enumerate(headers)]
+    line = "  ".join(str(h).ljust(w) for h, w in zip(headers, widths))
+    out = [line, "  ".join("-" * w for w in widths)]
+    out += ["  ".join(str(c).ljust(w) for c, w in zip(r, widths)) for r in rows]
+    return "\n".join(out)
+
+
+def md_table(headers, rows, align=None):
+    align = align or ["---"] + ["---:"] * (len(headers) - 1)
+    out = ["| " + " | ".join(headers) + " |", "|" + "|".join(align) + "|"]
+    out += ["| " + " | ".join(str(c) for c in r) + " |" for r in rows]
+    return "\n".join(out)
+
+
+def ds_rows(ds, with_thesis):
+    rows = []
+    for case, row in ds.items():
+        cells = [case]
+        for s in STRATEGIES:
+            c = row.get(s)
+            if c is None:
+                cells.append("–")
+                continue
+            cells.append(fmt_time(c["time_mean"], c["time_sd"]) + ("*" if c["bug_detected"] else ""))
+            if with_thesis:
+                t = THESIS["datastructures"].get(case, {}).get(s)
+                cells.append(fmt_time(t[0], t[1]) + ("*" if t[2] else "") if t else "–")
+        rows.append(cells)
+    return rows
+
+
+def ds_headers(with_thesis):
+    headers = ["Data structure"]
+    for s in STRATEGIES:
+        headers.append(DS_CASES["strategies"][s]["label"])
+        if with_thesis:
+            headers.append("thesis")
+    return headers
+
+
+def exploration_rows(ds):
+    rows = []
+    for case, row in ds.items():
+        for s in STRATEGIES:
+            c = row.get(s)
+            if c is None:
+                continue
+            ev = c["events"] or {}
+            rows.append([case, DS_CASES["strategies"][s]["label"], fmt_int(c["invocations"]), fmt_int(c["consistent"]),
+                         fmt_int(c["inconsistent"]), fmt_int(c["discarded"]), fmt_int(c["graphs_considered"]),
+                         fmt_float(ev.get("avg_execution_events"), 1), fmt_float(ev.get("avg_event_structure_events"), 1),
+                         fmt_int(ev.get("max_execution_events")), fmt_int(ev.get("max_event_structure_events")),
+                         fmt_float(ev.get("event_structure_to_execution_ratio"), 3)])
+    return rows
+
+
+EXPLORATION_HEADERS = ["Data structure", "Strategy", "Invocations", "consistent", "inconsistent", "discarded",
+                       "Graphs considered", "Events / exec. graph (avg)", "Events / event structure (avg)",
+                       "Max exec. graph", "Max event structure", "ES/EG ratio"]
+
+
+def syn_rows(syn, with_thesis):
+    rows = []
+    for case, row in syn.items():
+        cells = [case]
+        for t in SYN_TOOLS:
+            c = row.get(t)
+            if c is None:
+                cells += ["–", "–"] + (["–", "–"] if with_thesis else [])
+                continue
+            ex = c["executions"]
+            cells.append(fmt_int(ex) if isinstance(ex, int) else str(ex) if ex else "–")
+            cells.append("timeout" if c["timeout"] and c["time_mean"] is None else fmt_time(c["time_mean"], c["time_sd"]))
+            if with_thesis:
+                th = THESIS["synthetic"].get(case, {}).get(t)
+                cells += [fmt_int(th[0]) if th else "–", (f"{th[1]} s" if th and th[1] is not None else "timeout" if th else "–")]
+        rows.append(cells)
+    return rows
+
+
+def syn_headers(with_thesis):
+    headers = ["Benchmark"]
+    for t in SYN_TOOLS:
+        headers += [f"{SYN_LABELS[t]} executions", f"{SYN_LABELS[t]} time"]
+        if with_thesis:
+            headers += [f"{SYN_LABELS[t]} thesis executions", f"{SYN_LABELS[t]} thesis time"]
+    return headers
+
+
+# ---- LaTeX in the thesis's layout -----------------------------------------------------------------
+def tex_num(v):
+    return "–" if v is None else f"{v:,.0f}".replace(",", "\\,")
+
+
+def tex_datastructures(ds):
+    lines = [r"\begin{table}[ht]", r"\centering", r"\footnotesize",
+             r"\caption{Execution time (seconds) of the previous model-checking strategy and the event-structure strategies "
+             r"on the integration-test data structures (mean \(\pm\) sample standard deviation over the repetitions; "
+             r"a star marks a detected failure).}",
+             r"\label{tab:strategy-times}", r"\begin{tabular}{lrrr}", r"\toprule",
+             r"Data Structure & Lincheck(Old) & Event Structure (JRC11) & Event Structure (SC) \\", r"\midrule"]
+    for case, row in ds.items():
+        bug_row = any(row.get(s, {}).get("bug_detected") for s in STRATEGIES)
+        name = f"\\code{{{case}}}" + ("$^*$" if bug_row else "")
+        if bug_row:
+            name = f"\\textbf{{\\boldmath {name}}}"
+        cells = [name]
+        for s in STRATEGIES:
+            c = row.get(s)
+            if c is None or c["time_mean"] is None:
+                cells.append("timeout" if c and "TIMEOUT" in c["statuses"] else "–")
+                continue
+            star = "^*" if c["bug_detected"] else ""
+            sd = f" \\pm {c['time_sd']:.1f}" if c["time_sd"] is not None else ""
+            cell = f"\\({c['time_mean']:.1f}{star}{sd}\\)\\,s"
+            cells.append(f"\\textbf{{\\boldmath {cell}}}" if c["bug_detected"] else cell)
+        lines.append(" & ".join(cells) + r" \\")
+    lines += [r"\bottomrule", r"\end{tabular}", r"\end{table}"]
+    return "\n".join(lines) + "\n"
+
+
+def tex_exploration(ds):
+    lines = [r"\begin{table}[ht]", r"\centering", r"\footnotesize",
+             r"\caption{Exploration statistics of the strategies on the integration-test data structures: "
+             r"invocations run (consistent and inconsistent execution graphs for the event-structure strategies), "
+             r"execution graphs considered, and average events per execution graph and per event structure.}",
+             r"\label{tab:strategy-exploration}", r"\begin{tabular}{llrrrrrrr}", r"\toprule",
+             r"Data Structure & Strategy & Invocations & Consistent & Inconsistent & Graphs & "
+             r"Events/graph & Events/ES & ES/EG \\", r"\midrule"]
+    for case, row in ds.items():
+        for s in STRATEGIES:
+            c = row.get(s)
+            if c is None:
+                continue
+            ev = c["events"] or {}
+            ratio = ev.get("event_structure_to_execution_ratio")
+            lines.append(" & ".join([f"\\code{{{case}}}", DS_CASES["strategies"][s]["label"], tex_num(c["invocations"]),
+                                     tex_num(c["consistent"]), tex_num(c["inconsistent"]), tex_num(c["graphs_considered"]),
+                                     "–" if ev.get("avg_execution_events") is None else f"{ev['avg_execution_events']:.1f}",
+                                     "–" if ev.get("avg_event_structure_events") is None else f"{ev['avg_event_structure_events']:.1f}",
+                                     "–" if ratio is None else f"{ratio:.2f}"]) + r" \\")
+    lines += [r"\bottomrule", r"\end{tabular}", r"\end{table}"]
+    return "\n".join(lines) + "\n"
+
+
+def tex_synthetic(syn):
+    lines = [r"\begin{table}[ht]", r"  \centering",
+             r"  \caption{Running time and number of explored executions for the \emph{lastzero} and \emph{exp-mem} "
+             r"benchmarks across GenMC, Lincheck, and JMC.}",
+             r"  \label{tab:genmc-jmc-comparison}", r"  \begin{tabular}{l rr rr rr}", r"    \toprule",
+             r"    & \multicolumn{2}{c}{GenMC} & \multicolumn{2}{c}{Lincheck+} & \multicolumn{2}{c}{JMC} \\",
+             r"    \cmidrule(lr){2-3}\cmidrule(lr){4-5}\cmidrule(lr){6-7}",
+             r"    Benchmark & Executions & Time & Executions & Time & Executions & Time \\", r"    \midrule"]
+    last_family = None
+    for case, row in syn.items():
+        family = case.split("(")[0]
+        if last_family and family != last_family:
+            lines.append("")
+        last_family = family
+        times = {t: row[t]["time_mean"] for t in SYN_TOOLS if t in row and row[t]["time_mean"] is not None}
+        best_time = min(times.values()) if times else None
+        counts = {t: row[t]["executions"] for t in SYN_TOOLS if t in row and isinstance(row[t]["executions"], int)}
+        least = min(counts.values()) if counts else None
+        n = case.split("(")[1].rstrip(")")
+        cells = [f"    \\emph{{{family}}}({n})"]
+        for t in SYN_TOOLS:
+            c = row.get(t)
+            if c is None:
+                cells += ["–", "–"]
+                continue
+            ex = c["executions"]
+            ex_s = tex_num(ex) if isinstance(ex, int) else "–"
+            if isinstance(ex, int) and least is not None and ex == least and len(set(counts.values())) > 1:
+                ex_s = f"\\textbf{{{ex_s}}}"
+            if c["time_mean"] is None:
+                t_s = "timeout" if c["timeout"] else "–"
+            else:
+                t_s = f"{c['time_mean']:.2f}\\,s" if c["time_mean"] < 10 else f"{c['time_mean']:.1f}\\,s" if c["time_mean"] < 100 else f"{c['time_mean']:.0f}\\,s"
+                if best_time is not None and c["time_mean"] == best_time:
+                    t_s = f"\\textbf{{{t_s}}}"
+            cells += [ex_s, t_s]
+        lines.append(" & ".join(cells) + r" \\")
+    lines += [r"    \bottomrule", r"  \end{tabular}", r"\end{table}"]
+    return "\n".join(lines) + "\n"
+
+
+# ---- main -----------------------------------------------------------------------------------------
+def main():
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("--results", type=Path, default=ec.RESULTS, help="results root (default: results/)")
+    parser.add_argument("--output", type=Path, default=None, help="report directory (default: <results>/reports)")
+    parser.add_argument("--formats", nargs="+", choices=["json", "txt", "md", "tex"], default=["json", "txt", "md", "tex"])
+    parser.add_argument("--with-thesis", action="store_true", help="add the thesis's published numbers next to the measured ones (txt, md)")
+    args = parser.parse_args()
+    out = args.output or args.results / "reports"
+    out.mkdir(parents=True, exist_ok=True)
+    records = load(args.results)
+    ds = aggregate_datastructures(records["datastructures"])
+    syn = aggregate_synthetic(records["synthetic"])
+    written = []
+    if "json" in args.formats:
+        ec.write_json(out / "summary.json", {"generated_utc": ec.utc_now(), "datastructures": ds, "synthetic": syn,
+                                             "records": {k: len(v) for k, v in records.items()}})
+        written.append(out / "summary.json")
+    sections = []
+    if ds:
+        sections.append(("Table 6.1: data structures, time per strategy", ds_headers(args.with_thesis), ds_rows(ds, args.with_thesis)))
+        sections.append(("Data structures: exploration statistics", EXPLORATION_HEADERS, exploration_rows(ds)))
+    if syn:
+        sections.append(("Table 6.2: synthetic benchmarks, executions and time per tool", syn_headers(args.with_thesis), syn_rows(syn, args.with_thesis)))
+    if "txt" in args.formats:
+        text = "\n\n".join(f"{title}\n\n{text_table(h, r)}" for title, h, r in sections) + "\n"
+        (out / "summary.txt").write_text(text)
+        written.append(out / "summary.txt")
+        print(text)
+    if "md" in args.formats:
+        md = "\n\n".join(f"## {title}\n\n{md_table(h, r)}" for title, h, r in sections) + "\n"
+        (out / "summary.md").write_text("# Evaluation results\n\n" + md)
+        written.append(out / "summary.md")
+    if "tex" in args.formats:
+        if ds:
+            (out / "table-datastructures.tex").write_text(tex_datastructures(ds))
+            (out / "table-datastructures-exploration.tex").write_text(tex_exploration(ds))
+            written += [out / "table-datastructures.tex", out / "table-datastructures-exploration.tex"]
+        if syn:
+            (out / "table-synthetic.tex").write_text(tex_synthetic(syn))
+            written.append(out / "table-synthetic.tex")
+    for w in written:
+        print(f"wrote {w}", file=sys.stderr)
+
+
+if __name__ == "__main__":
+    main()

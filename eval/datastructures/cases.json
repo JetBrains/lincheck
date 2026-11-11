@@ -1,0 +1,23 @@
+{
+  "_comment": "Table 6.1 data structures. `class` is the benchmark test class of the overlay; `bug` marks rows where the thesis reports a detected failure (starred cells). `quick` marks the cells run by --quick.",
+  "package": "org.jetbrains.lincheck_test.datastructures.eventstructure",
+  "strategies": {
+    "baseline": {"method": "testWithModelCheckingStrategy", "label": "Lincheck (Old)", "event_structure": false},
+    "sc": {"method": "testWithEventStructureStrategySC", "label": "Event Structure (SC)", "event_structure": true},
+    "jmm": {"method": "testWithEventStructureStrategyRelaxedJava", "label": "Event Structure (JRC11)", "event_structure": true}
+  },
+  "cases": [
+    {"name": "ConcurrentHashMap", "class": "EConcurrentHashMapTest", "bug": false},
+    {"name": "ConcurrentLinkedQueue", "class": "EConcurrentLinkedQueueTest", "bug": false},
+    {"name": "SPSCQueue", "class": "ENonParallelOpGroupTest", "bug": false},
+    {"name": "LockFreeTaskQueue", "class": "ELockFreeTaskQueueTest", "bug": false},
+    {"name": "MPSCQueue", "class": "EMPSCQueueTest", "bug": false},
+    {"name": "SerializableQueue", "class": "ESerializableQueueTest", "bug": false},
+    {"name": "SkipListMap", "class": "ESkipListMapTest", "bug": true, "bug_strategies": ["jmm"]},
+    {"name": "ConcurrentLinkedDeque", "class": "EConcurrentLinkedDequeTest", "bug": true},
+    {"name": "MSQueue", "class": "EObstructionFreedomViolationTest", "bug": true},
+    {"name": "HashMap", "class": "EHashMapTest", "bug": true, "quick": true},
+    {"name": "SingleWriterHashTable", "class": "ESingleWriterHashTableTest", "bug": true},
+    {"name": "FAAQueue", "class": "EFaaQueueTest", "bug": true}
+  ]
+}

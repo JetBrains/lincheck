@@ -1,0 +1,229 @@
+#!/usr/bin/env python3
+"""Fetch the evaluated tools at pinned commits, apply the artefact patches and build them.
+
+Tools: Lincheck (data-structure and synthetic benchmark overlays, exported test runtimes),
+JMC (synthetic test overlay, exported test runtime, single-test launcher) and GenMC (CMake build).
+Revisions and patches come from config/tools.json.  Everything lands under tools/ (git-ignored).
+"""
+import argparse
+import json
+import os
+import shutil
+import subprocess
+import sys
+import tarfile
+import urllib.request
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent / "eval" / "lib"))
+import evalcommon as ec  # noqa: E402
+
+ROOT = ec.ROOT
+EVAL = ROOT / "eval"
+
+
+def log(msg):
+    print(f"[setup] {msg}", flush=True)
+
+
+def run(cmd, cwd=None, env=None, check=True):
+    log("$ " + " ".join(str(c) for c in cmd) + (f"  (cwd={cwd})" if cwd else ""))
+    full_env = dict(os.environ)
+    if env:
+        full_env.update(env)
+    return subprocess.run([str(c) for c in cmd], cwd=cwd, env=full_env, check=check)
+
+
+# ---- JDK ------------------------------------------------------------------------------------------
+def jdk_version(java_home):
+    release = Path(java_home) / "release"
+    if not release.is_file():
+        return None
+    for line in release.read_text().splitlines():
+        if line.startswith("JAVA_VERSION="):
+            return line.split("=", 1)[1].strip('"')
+    return None
+
+
+def find_jdk(cfg, explicit):
+    major = str(cfg["jdk"]["major"])
+    candidates = []
+    if explicit:
+        candidates.append(Path(explicit))
+    if os.environ.get("EVAL_JAVA_HOME"):
+        candidates.append(Path(os.environ["EVAL_JAVA_HOME"]))
+    candidates += sorted((ec.TOOLS / "jdk").glob("*")) if (ec.TOOLS / "jdk").is_dir() else []
+    candidates += sorted(Path.home().joinpath(".gradle", "jdks").glob("*"))
+    candidates += sorted(Path("/usr/lib/jvm").glob("*")) if Path("/usr/lib/jvm").is_dir() else []
+    for c in candidates:
+        v = jdk_version(c)
+        if v and v.split(".")[0] == major and (c / "bin" / "java").is_file():
+            return c, v
+    if explicit:
+        raise SystemExit(f"{explicit} is not a JDK {major} (release file: {jdk_version(explicit)})")
+    return None, None
+
+
+def download_jdk(cfg):
+    url = cfg["jdk"]["adoptium_api"]
+    dest = ec.TOOLS / "jdk"
+    dest.mkdir(parents=True, exist_ok=True)
+    archive = dest / "jdk.tar.gz"
+    log(f"downloading JDK {cfg['jdk']['major']} from {url}")
+    urllib.request.urlretrieve(url, archive)
+    with tarfile.open(archive) as tar:
+        tar.extractall(dest)
+    archive.unlink()
+    home, version = find_jdk(cfg, None)
+    if home is None:
+        raise SystemExit("JDK download did not yield a usable JDK")
+    return home, version
+
+
+# ---- source fetching ------------------------------------------------------------------------------
+def provenance_matches(dest, expected):
+    current = ec.provenance(dest.name)
+    return current is not None and all(current.get(k) == v for k, v in expected.items())
+
+
+def fetch_git(name, tool_cfg, force):
+    dest = ec.SOURCES / name
+    expected = {"source": "git", "repo": tool_cfg["repo"], "commit": tool_cfg["commit"],
+                "patches": tool_cfg.get("patches", [])}
+    if dest.exists() and not force and provenance_matches(dest, expected):
+        log(f"{name}: already at {tool_cfg['commit'][:12]} with patches applied")
+        return dest
+    if dest.exists():
+        shutil.rmtree(dest)
+    dest.mkdir(parents=True)
+    run(["git", "init", "-q", dest])
+    run(["git", "-C", dest, "remote", "add", "origin", tool_cfg["repo"]])
+    # GitHub serves reachable commits by hash; fall back to a full fetch for servers that do not.
+    if run(["git", "-C", dest, "fetch", "-q", "--depth", "1", "origin", tool_cfg["commit"]], check=False).returncode != 0:
+        log(f"{name}: shallow fetch by hash failed, fetching full history")
+        run(["git", "-C", dest, "fetch", "-q", "origin"])
+    run(["git", "-C", dest, "checkout", "-q", tool_cfg["commit"]])
+    for patch in tool_cfg.get("patches", []):
+        run(["git", "-C", dest, "apply", "--whitespace=nowarn", ROOT / patch])
+    ec.write_json(dest / "EVAL-PROVENANCE.json", {**expected, "fetched_utc": ec.utc_now()})
+    return dest
+
+
+def copy_local_lincheck(path, force):
+    src = Path(path).resolve()
+    if not (src / "settings.gradle.kts").is_file() or not (src / "lincheck").is_dir():
+        raise SystemExit(f"{src} does not look like a Lincheck checkout (settings.gradle.kts and lincheck/ expected)")
+    dest = ec.SOURCES / "lincheck"
+    head = subprocess.run(["git", "-C", src, "rev-parse", "HEAD"], capture_output=True, text=True)
+    dirty = subprocess.run(["git", "-C", src, "status", "--porcelain", "--", "."], capture_output=True, text=True)
+    expected = {"source": "local", "path": str(src), "git_head": head.stdout.strip() or None}
+    if dest.exists() and not force and provenance_matches(dest, expected) and not dirty.stdout.strip():
+        log(f"lincheck: local copy of {src} is current")
+        return dest
+    if dest.exists():
+        shutil.rmtree(dest)
+    log(f"lincheck: copying {src} (build outputs excluded)")
+    ignore = shutil.ignore_patterns("build", ".gradle", ".idea", "*.iml", "node_modules")
+    shutil.copytree(src, dest, ignore=ignore, symlinks=True)
+    ec.write_json(dest / "EVAL-PROVENANCE.json",
+                  {**expected, "dirty_files": dirty.stdout.strip().splitlines(), "fetched_utc": ec.utc_now()})
+    return dest
+
+
+# ---- builds ---------------------------------------------------------------------------------------
+def build_lincheck(src, jdk, jobs):
+    env = {"JAVA_HOME": str(jdk)}
+    run([src / "gradlew", "--console=plain", f"--max-workers={jobs}",
+         "-I", EVAL / "datastructures/lincheck/init.gradle",
+         "-I", EVAL / "synthetic/lincheck/init.gradle",
+         f"-Deval.datastructures.src={EVAL / 'datastructures/lincheck/src'}",
+         f"-Deval.synthetic.src={EVAL / 'synthetic/lincheck/src'}",
+         f"-Deval.runtime.out={ec.RUNTIME}",
+         "-PjdkToolchainVersion=17",
+         ":integration-test:lincheck:evalExportRuntime", ":lincheck:evalExportSyntheticRuntime"],
+        cwd=src, env=env)
+    for name in ("lincheck-datastructures", "lincheck-synthetic"):
+        rt = ec.read_json(ec.RUNTIME / f"{name}.json")
+        if not Path(rt["java"]).is_file():
+            raise SystemExit(f"exported launcher {rt['java']} does not exist")
+        log(f"{name}: test JVM {rt['java']}")
+
+
+def build_jmc(src, jdk, jobs):
+    env = {"JAVA_HOME": str(jdk)}
+    run([src / "gradlew", "--console=plain", f"--max-workers={jobs}",
+         "-I", EVAL / "synthetic/jmc/init.gradle",
+         f"-Deval.jmc.src={EVAL / 'synthetic/jmc/src'}", f"-Deval.runtime.out={ec.RUNTIME}",
+         ":integration-test:evalExportRuntime"], cwd=src, env=env)
+    rt = ec.read_json(ec.RUNTIME / "jmc.json")
+    runner_dir = ec.RUNTIME / "jmc-runner"
+    runner_dir.mkdir(parents=True, exist_ok=True)
+    run([jdk / "bin" / "javac", "-cp", rt["classpath"], "-d", runner_dir, EVAL / "synthetic/jmc/JmcSingleTestRunner.java"])
+    rt["runnerClasspath"] = str(runner_dir)
+    rt["runnerClass"] = "JmcSingleTestRunner"
+    ec.write_json(ec.RUNTIME / "jmc.json", rt)
+
+
+def build_genmc(src, cfg, jobs):
+    gcfg = cfg["genmc"]
+    cc, cxx = os.environ.get("CC", gcfg["cc"]), os.environ.get("CXX", gcfg["cxx"])
+    for tool in ("cmake", cc, cxx):
+        if shutil.which(tool) is None:
+            raise SystemExit(f"{tool} not found; install CMake and Clang/LLVM (Debian/Ubuntu: apt-get install cmake "
+                             f"clang-19 llvm-19 llvm-19-dev libffi-dev zlib1g-dev libedit-dev make) or set CC/CXX")
+    build_dir = src / gcfg["build_type"]
+    run(["cmake", "-S", src, "-B", build_dir, f"-DCMAKE_BUILD_TYPE={gcfg['build_type']}",
+         f"-DCMAKE_C_COMPILER={cc}", f"-DCMAKE_CXX_COMPILER={cxx}"])
+    run(["cmake", "--build", build_dir, "-j", str(jobs)])
+    binary = build_dir / "bin" / "genmc"
+    if not binary.is_file():
+        raise SystemExit(f"GenMC binary not found at {binary}")
+    version = subprocess.run([str(binary), "--version"], capture_output=True, text=True)
+    ec.write_json(ec.RUNTIME / "genmc.json", {"binary": str(binary), "version": (version.stdout + version.stderr).strip(),
+                                              "cc": cc, "cxx": cxx, "build_type": gcfg["build_type"]})
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("--tools", nargs="+", choices=["lincheck", "jmc", "genmc"], default=["lincheck", "jmc", "genmc"])
+    parser.add_argument("--lincheck-source", metavar="PATH",
+                        help="use a local Lincheck checkout instead of fetching config/tools.json's commit")
+    parser.add_argument("--jdk", metavar="JAVA_HOME", help="JDK 17 to run the builds and test JVMs (default: auto-detect, else download)")
+    parser.add_argument("--skip-fetch", action="store_true", help="reuse the sources already under tools/src")
+    parser.add_argument("--skip-build", action="store_true")
+    parser.add_argument("--force", action="store_true", help="re-fetch sources even when they match the pinned revision")
+    parser.add_argument("--jobs", type=int, default=max(2, (os.cpu_count() or 2) // 2))
+    args = parser.parse_args()
+    cfg = ec.load_config()
+    ec.SOURCES.mkdir(parents=True, exist_ok=True)
+    ec.RUNTIME.mkdir(parents=True, exist_ok=True)
+
+    jdk, version = find_jdk(cfg, args.jdk)
+    if jdk is None:
+        jdk, version = download_jdk(cfg)
+    log(f"JDK {version} at {jdk}")
+    ec.write_json(ec.RUNTIME / "jdk.json", {"java_home": str(jdk), "version": version})
+
+    sources = {}
+    for name in args.tools:
+        if args.skip_fetch:
+            sources[name] = ec.SOURCES / name
+            if not sources[name].is_dir():
+                raise SystemExit(f"--skip-fetch given but {sources[name]} is missing")
+        elif name == "lincheck" and args.lincheck_source:
+            sources[name] = copy_local_lincheck(args.lincheck_source, args.force)
+        else:
+            sources[name] = fetch_git(name, cfg[name], args.force)
+    if args.skip_build:
+        return
+    if "lincheck" in sources:
+        build_lincheck(sources["lincheck"], jdk, args.jobs)
+    if "jmc" in sources:
+        build_jmc(sources["jmc"], jdk, args.jobs)
+    if "genmc" in sources:
+        build_genmc(sources["genmc"], cfg, args.jobs)
+    log("done")
+
+
+if __name__ == "__main__":
+    main()

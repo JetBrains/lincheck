@@ -1,0 +1,10 @@
+#!/usr/bin/env python3
+"""Data structures under Lincheck's previous model-checking strategy (schedule-based, no DPOR)."""
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import ds_driver
+
+if __name__ == "__main__":
+    sys.exit(ds_driver.main("baseline"))

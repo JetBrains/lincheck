@@ -1,0 +1,150 @@
+# Event-structure model checking: evaluation set-up
+
+Scripts and benchmark sources to re-run the evaluation of Viliam Dokov's thesis
+*Extending Lincheck with Support for Java's Relaxed Access Modes*
+([thesis sources](https://github.com/viliamDokov/thesis-lincheck),
+[artefact](https://github.com/viliamDokov/thesis-artefact)):
+Table 6.1 (twelve data structures under Lincheck's model-checking strategies) and
+Table 6.2 (synthetic TruSt benchmarks under GenMC, Lincheck and JMC).
+Every tool is fetched by commit hash from its public repository, built here,
+run from these scripts, and the results are collected as JSON and rendered as text, Markdown and LaTeX tables.
+
+This is a notes-and-scripts branch without the repository's sources;
+the checker under test is the public [JetBrains/lincheck](https://github.com/JetBrains/lincheck) at the pinned commit.
+
+## Layout
+
+| Path | Purpose |
+| --- | --- |
+| [`config/tools.json`](config/tools.json) | Repositories, commit hashes and patches of Lincheck, JMC and GenMC; JDK major version. |
+| [`setup`](setup) | Fetches the tools at the pinned commits, applies the patches, builds them and exports the test runtimes under `tools/`. |
+| [`eval/synthetic/`](eval/synthetic/) | `lincheck-synthetic`, `jmc-synthetic`, `genmc-synthetic`: Table 6.2 drivers, [`cases.json`](eval/synthetic/cases.json), and the benchmark programs per tool. |
+| [`eval/datastructures/`](eval/datastructures/) | `lincheck-baseline`, `lincheck-eventstruct-sc`, `lincheck-eventstruct-jmm`: Table 6.1 drivers, [`cases.json`](eval/datastructures/cases.json), and the benchmark test classes. |
+| [`report/print-results`](report/print-results) | Renders `results/` into `results/reports/` as JSON, plain text, Markdown and LaTeX. |
+| [`run-evaluation`](run-evaluation) | End-to-end: set-up, experiments, reports; each stage can be skipped. |
+| [`patches/`](patches/) | The artefact's changes to JMC and GenMC on top of the pinned upstream commits. |
+| `tools/` (git-ignored) | Fetched sources (`tools/src/<tool>`), builds and exported runtimes (`tools/runtime/*.json`). |
+| `results/` (git-ignored) | One JSON record per run under `results/<suite>/<tool>/`, reports under `results/reports/`. |
+
+## Requirements
+
+- Linux, Python 3.9 or newer, `git`.
+- A JDK 17 for Gradle and the test JVMs.
+  `setup` uses `--jdk`, `EVAL_JAVA_HOME`, a JDK 17 found under `~/.gradle/jdks` or `/usr/lib/jvm`,
+  or downloads Temurin 17 from Adoptium into `tools/jdk/`.
+  Lincheck's Gradle 9 and JMC's Gradle 8.4 both run on it; the Lincheck test toolchain is pinned to 17.
+- For GenMC: CMake and Clang/LLVM 19 (Debian/Ubuntu:
+  `apt-get install cmake clang-19 llvm-19 llvm-19-dev libffi-dev zlib1g-dev libedit-dev make`),
+  or set `CC`/`CXX` to another Clang that the pinned GenMC supports.
+  GNU `time` (`/usr/bin/time`) adds peak-RSS to the GenMC records when present.
+- Network access to GitHub, Maven Central and the Gradle distribution servers during `setup`.
+
+## Running everything
+
+```sh
+./run-evaluation                          # set-up, all experiments once, all report formats
+./run-evaluation --quick                  # smoke subset (one synthetic case per tool, one data structure per strategy)
+./run-evaluation --skip-setup --repeats 5 # re-run the experiments on the already built tools
+./run-evaluation --skip-setup --skip-experiments --with-thesis   # regenerate the reports only
+```
+
+`--suites`, `--tools` and `--strategies` select parts of the matrix,
+`--thesis-repeats` applies the artefact's per-case repetition counts to the synthetic benchmarks,
+`--timeout` bounds every run, and `--resume` keeps the records already present in `results/`.
+
+### Set-up by hand
+
+```sh
+./setup                                        # all three tools at the pinned commits
+./setup --tools jmc genmc                      # a subset
+./setup --lincheck-source /path/to/lincheck    # a local Lincheck checkout instead of the pinned commit
+./setup --skip-fetch                           # rebuild from the sources already under tools/src
+```
+
+`setup` records what it fetched in `tools/src/<tool>/EVAL-PROVENANCE.json`
+(repository, commit, patches, or the local path and its `HEAD`).
+Lincheck is built with two source overlays added through Gradle init scripts, the checker itself is untouched:
+[`eval/datastructures/lincheck/src`](eval/datastructures/lincheck/src) joins the integration-test module,
+[`eval/synthetic/lincheck/src`](eval/synthetic/lincheck/src) joins the unit-test source set.
+The `evalExportRuntime` tasks write each test task's Java launcher, JVM arguments, classpath and working
+directory to `tools/runtime/`, so the drivers start one fresh JVM per run without Gradle.
+JMC gets the thesis's synthetic tests ([`eval/synthetic/jmc/src`](eval/synthetic/jmc/src)) the same way,
+plus a small JUnit-platform launcher (`JmcSingleTestRunner`).
+GenMC is built with CMake (`RelWithDebInfo`, as in the artefact) inside its source directory.
+
+### Pinned revisions
+
+| Tool | Default commit | Notes |
+| --- | --- | --- |
+| Lincheck | [`a1e02bfd`](https://github.com/JetBrains/lincheck/commit/a1e02bfda2948c02605ef7ac83c433c71c67ec6c) | Lincheck 3.7 lacks the event-structure exploration counters. Use the setup script's local Lincheck checkout option to test other builds. |
+| JMC | `5e532034` | The upstream commit matching the artefact's JMC snapshot (621 of 631 files identical). [`patches/jmc`](patches/jmc) carries the artefact's remaining changes: JUnit 5.13 dependency bumps, `JmcTestEngine` discovery of `@JmcCheck` methods, two test fixes. The synthetic tests are the overlay, not a patch. |
+| GenMC | `29b03a66` (v0.17.0) | The revision named in the artefact README. [`patches/genmc/0001`](patches/genmc/0001-llvm19-build-fixes.patch) makes it build with LLVM 19; [`0002`](patches/genmc/0002-disable-revisit-optimization.patch) is the artefact's removal of `tryOptimizeRevisits` in `GenMCDriver.cpp`, which changes GenMC's exploration. Drop it from `config/tools.json` to measure unmodified GenMC. |
+
+## Experiments and collected data
+
+### Synthetic benchmarks (Table 6.2)
+
+`eval/synthetic/cases.json` lists *lastzero*(10, 13, 15), *exp-mem*(7, 8, 9) and *exp-mem-2*(4, 5, 6)
+with the expected number of complete executions per tool (Lincheck explores fewer *exp-mem-2* executions
+than GenMC and JMC, as in the thesis) and the artefact's repetition counts.
+All three tools run the sequentially consistent model; GenMC receives `--sc --nthreads=1 --v1`.
+JMC's *exp-mem-2*(6) is skipped unless requested, as in the artefact.
+
+Each record (`results/synthetic/<tool>/<case>-rep<k>.json`) holds the status
+(`PASS`, `COUNT_MISMATCH`, `CAP_REACHED`, `TIMEOUT`, `TOOL_ERROR`, `NO_COUNT`),
+the explored executions and the expected count, the tool's own time
+(Lincheck: the exploration loop; JMC: the JUnit launcher; GenMC: its reported wall-clock time),
+the process wall time, the command, and for Lincheck the strategy statistics.
+
+### Data structures (Table 6.1)
+
+`eval/datastructures/cases.json` lists the twelve classes of the artefact's `datastructures/eventstructure`
+suite with the artefact's configuration (30 scenarios, 7,500 invocations per scenario, 3 threads × 2 actors,
+2 initial and 2 final actors, no minimisation, plus the per-class exceptions documented in the sources).
+Three strategies are run; the stress strategy of the thesis is out of scope:
+
+| Script | Strategy | JUnit method |
+| --- | --- | --- |
+| `lincheck-baseline` | previous model-checking strategy (schedule exploration, no DPOR) | `testWithModelCheckingStrategy` |
+| `lincheck-eventstruct-sc` | event-structure strategy, sequential consistency | `testWithEventStructureStrategySC` |
+| `lincheck-eventstruct-jmm` | event-structure strategy, relaxed Java model (JRC11) | `testWithEventStructureStrategyRelaxedJava` |
+
+Each record (`results/datastructures/lincheck-<strategy>/<case>-rep<k>.json`) holds the checker outcome
+(`NO_FAILURE` or the returned `LincheckFailure` type; `bug_detected`), the JUnit time of the method,
+the `checkImpl` time, the process wall time, the printed configuration, and the exploration statistics
+summed over the scenarios: invocations run (every strategy), consistent and inconsistent invocations,
+discarded explorations and execution graphs considered (event-structure strategies),
+and the event statistics: average events per execution graph and per event structure, their maxima,
+and the ratio of event-structure to execution-graph events.
+The statistics come from Lincheck's INFO log (`-Dlincheck.logLevel=INFO`), captured per run;
+a Lincheck revision without them yields `null` fields, not errors.
+
+## Reports
+
+```sh
+./report/print-results                       # all formats into results/reports/
+./report/print-results --formats tex md      # a subset
+./report/print-results --with-thesis         # add the thesis's published numbers (txt, md)
+```
+
+| File | Contents |
+| --- | --- |
+| `summary.json` | Aggregated cells: mean and sample standard deviation of the times, statuses, counts and event statistics. |
+| `summary.txt`, `summary.md` | The same as plain-text and Markdown tables. |
+| `table-datastructures.tex` | Table 6.1 in the thesis's layout (`\code`, booktabs; starred bold cells are detected failures). |
+| `table-datastructures-exploration.tex` | Invocations, consistent/inconsistent, graphs considered and event statistics per cell. |
+| `table-synthetic.tex` | Table 6.2 in the thesis's layout (executions and time per tool). |
+
+The `.tex` files contain a complete `table` environment and no preamble; include them with `\input{...}`
+in a document that loads `booktabs` and defines `\code` (for example `\newcommand{\code}[1]{\texttt{#1}}`).
+
+## Provenance of the benchmark sources
+
+- `eval/datastructures/lincheck/src`: the artefact's `integration-test/.../datastructures/eventstructure` classes
+  and their support classes, with `MemoryModel.JAM21` renamed to the current `MemoryModel.RelaxedJava`,
+  `checkImpl` recording (`Recording.kt`) in place of the artefact's `expected = AssertionError` assertions,
+  and the JUnit launcher `SingleMethodRunner`.
+- `eval/synthetic/lincheck/src`: the TruSt programs as Lincheck litmus tests (`ThesisTrustTests.kt`) with the
+  measurement wrapper `ThesisBenchmark.kt`.
+- `eval/synthetic/jmc/src`: the artefact's `LastZeroTest`, `ExpMem1Test` and `ExmMem2Test`.
+- `eval/synthetic/genmc/programs`: the artefact's `lastzero.c`, `lastzero0.c`, `exp-mem0.c` and `exp-mem1.c`.

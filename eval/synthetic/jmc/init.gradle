@@ -1,0 +1,23 @@
+// Adds the thesis's synthetic JMC tests (eval/synthetic/jmc/src) to JMC's integration-test module
+// and registers `evalExportRuntime`, which writes the test runtime classpath and JVM arguments.
+gradle.projectsEvaluated {
+    rootProject.allprojects { p ->
+        if (p.path == ':integration-test' && p.rootProject.name == 'jmc') {
+            def overlay = new File(System.getProperty('eval.jmc.src'))
+            assert new File(overlay, 'org/mpi_sws/jmc/test/programs/LastZeroTest.java').isFile()
+            p.sourceSets.test.java.srcDir(overlay)
+            p.tasks.register('evalExportRuntime') {
+                dependsOn p.tasks.named('testClasses'), p.project(':agent').tasks.named('agentJar'), p.project(':core').tasks.named('jar')
+                doLast {
+                    def runtime = [java: p.tasks.named('test').get().javaLauncher.get().executablePath.asFile.absolutePath,
+                                   jvmArgs: p.tasks.named('test').get().allJvmArgs,
+                                   classpath: p.sourceSets.test.runtimeClasspath.asPath,
+                                   workingDir: p.projectDir.absolutePath]
+                    def out = new File(System.getProperty('eval.runtime.out'), 'jmc.json')
+                    out.parentFile.mkdirs()
+                    out.text = groovy.json.JsonOutput.prettyPrint(groovy.json.JsonOutput.toJson(runtime)) + '\n'
+                }
+            }
+        }
+    }
+}

@@ -1,0 +1,28 @@
+{
+  "_comment": "Tools are fetched by commit hash from their public repositories; edit the hashes to pin other revisions. Patches are applied with `git apply` in the listed order after checkout.",
+  "jdk": {
+    "major": 17,
+    "adoptium_api": "https://api.adoptium.net/v3/binary/latest/17/ga/linux/x64/jdk/hotspot/normal/eclipse"
+  },
+  "lincheck": {
+    "repo": "https://github.com/JetBrains/lincheck",
+    "commit": "a1e02bfda2948c02605ef7ac83c433c71c67ec6c",
+    "patches": [],
+    "_comment": "Lincheck 3.7 lacks the event-structure exploration counters. Use the setup script's local Lincheck checkout option to test other builds."
+  },
+  "jmc": {
+    "repo": "https://github.com/mpi-sws-rse/jmc",
+    "commit": "5e5320345484789a8fa986ae52ef61634202ea41",
+    "patches": ["patches/jmc/0001-thesis-artefact-changes.patch"],
+    "_comment": "Upstream commit matching the thesis artefact's JMC snapshot; the patch holds the artefact's local changes."
+  },
+  "genmc": {
+    "repo": "https://github.com/mpi-sws/genmc",
+    "commit": "29b03a66402c4453fc77901ef3be90bb55707cd4",
+    "patches": ["patches/genmc/0001-llvm19-build-fixes.patch", "patches/genmc/0002-disable-revisit-optimization.patch"],
+    "build_type": "RelWithDebInfo",
+    "cc": "clang-19",
+    "cxx": "clang++-19",
+    "_comment": "GenMC v0.17.0, the revision named in the thesis artefact README; the patch holds the artefact's source changes."
+  }
+}

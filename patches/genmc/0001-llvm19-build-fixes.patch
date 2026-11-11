@@ -1,0 +1,67 @@
+diff --git a/lli/CMakeLists.txt b/lli/CMakeLists.txt
+index 6efe689..a1c0c86 100644
+--- a/lli/CMakeLists.txt
++++ b/lli/CMakeLists.txt
+@@ -10,4 +10,4 @@ set_target_properties(${PROJECT_NAME} PROPERTIES RUNTIME_OUTPUT_DIRECTORY ${CMAK
+ install(TARGETS ${PROJECT_NAME} RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR}/${PROJECT_NAME})
+ 
+ target_include_directories(${PROJECT_NAME} PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
+-target_link_libraries(${PROJECT_NAME} PRIVATE genmc_config_includes genmc_lib genmc_passes ffi dl LLVM)
++target_link_libraries(${PROJECT_NAME} PRIVATE genmc_config_includes genmc_lib genmc_passes ffi dl m LLVM)
+diff --git a/lli/Runtime/Interpreter.cpp b/lli/Runtime/Interpreter.cpp
+index 3cabc7a..215df2c 100644
+--- a/lli/Runtime/Interpreter.cpp
++++ b/lli/Runtime/Interpreter.cpp
+@@ -481,7 +481,7 @@ void Interpreter::setupStaticCtorsDtors(Module &module, bool isDtors)
+ 		if (Function *F = dyn_cast<Function>(FP))
+ 			setupFunctionCall(F,
+ #if LLVM_VERSION_MAJOR >= 16
+-					  std::nullopt
++					  ArrayRef<GenericValue>{}
+ #else
+ 					  None
+ #endif
+diff --git a/passes/passes/Transforms/EliminateCastsPass.cpp b/passes/passes/Transforms/EliminateCastsPass.cpp
+index 5e33aaa..dfb16a2 100644
+--- a/passes/passes/Transforms/EliminateCastsPass.cpp
++++ b/passes/passes/Transforms/EliminateCastsPass.cpp
+@@ -26,6 +26,8 @@
+ #include <llvm/IR/Module.h>
+ #include <llvm/Transforms/Utils/PromoteMemToReg.h>
+ 
++#include <iterator>
++
+ using namespace llvm;
+ 
+ #if LLVM_VERSION_MAJOR >= 12
+@@ -401,7 +403,7 @@ static auto introduceAllocaCasts(AllocaInst *ai) -> bool
+ 			li->mutateType(ai->getAllocatedType());
+ 			auto opc = CastInst::getCastOpcode(li, false, prevType, false);
+ 			auto *res = CastInst::Create(opc, li, prevType, "",
+-						     li->getNextNonDebugInstruction());
++						     std::next(li->getIterator()));
+ 			replaceUsesWithIf(li, res, [&](Use &u) {
+ 				auto *us = dyn_cast<Instruction>(u.getUser());
+ 				return us && us != res;
+@@ -412,7 +414,7 @@ static auto introduceAllocaCasts(AllocaInst *ai) -> bool
+ 			auto opc = CastInst::getCastOpcode(si->getValueOperand(), false,
+ 							   ai->getAllocatedType(), false);
+ 			auto *res = CastInst::Create(opc, si->getValueOperand(),
+-						     ai->getAllocatedType(), "", si);
++						     ai->getAllocatedType(), "", si->getIterator());
+ 			si->setOperand(0, res);
+ 		}
+ 	}
+diff --git a/passes/passes/Transforms/RustPrepPass.cpp b/passes/passes/Transforms/RustPrepPass.cpp
+index 35bfd96..e467241 100644
+--- a/passes/passes/Transforms/RustPrepPass.cpp
++++ b/passes/passes/Transforms/RustPrepPass.cpp
+@@ -177,7 +177,7 @@ static auto replaceRustAllocCalls(Function &F) -> bool
+ 		if (!calledF) // Skip indirect function calls
+ 			continue;
+ 
+-		std::string fName = calledF->getGlobalIdentifier();
++		std::string fName = calledF->getName().str();
+ 		if ("__rust_alloc" == fName) {
+ 			CI->setCalledFunction(genmc__rust_alloc);
+ 			modified = true;

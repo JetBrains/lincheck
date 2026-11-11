@@ -1,0 +1,303 @@
+diff --git a/agent/build.gradle.kts b/agent/build.gradle.kts
+index dc4c9d8..7fd68bd 100644
+--- a/agent/build.gradle.kts
++++ b/agent/build.gradle.kts
+@@ -51,9 +51,9 @@ dependencies {
+     implementation("org.apache.logging.log4j:log4j-api:2.25.4")
+     implementation("org.apache.logging.log4j:log4j-api-kotlin:1.5.0")
+     implementation("org.apache.logging.log4j:log4j-core:2.25.4")
+-    implementation("org.junit.platform:junit-platform-engine:1.11.3")
++    implementation("org.junit.platform:junit-platform-engine:1.13.4")
+     testRuntimeOnly("org.junit.platform:junit-platform-launcher")
+-    testImplementation("org.junit.jupiter:junit-jupiter:5.7.1")
++    testImplementation("org.junit.jupiter:junit-jupiter:5.13.4")
+ }
+ 
+ tasks.register("agentJar", ShadowJar::class) {
+diff --git a/core/build.gradle.kts b/core/build.gradle.kts
+index a3a8fbf..9a1f55f 100644
+--- a/core/build.gradle.kts
++++ b/core/build.gradle.kts
+@@ -29,11 +29,11 @@ dependencies {
+     implementation("org.apache.logging.log4j:log4j-api:2.25.4")
+     implementation("org.apache.logging.log4j:log4j-api-kotlin:1.5.0")
+     implementation("org.apache.logging.log4j:log4j-core:2.25.4")
+-    implementation("org.junit.platform:junit-platform-engine:1.11.3")
++    implementation("org.junit.platform:junit-platform-engine:1.13.4")
+     testRuntimeOnly("org.junit.platform:junit-platform-launcher")
+     testImplementation("org.jetbrains.kotlin:kotlin-test:1.9.22")
+-    testImplementation("org.junit.jupiter:junit-jupiter-api:5.10.0")
+-    testRuntimeOnly("org.junit.jupiter:junit-jupiter-engine:5.10.0")
++    testImplementation("org.junit.jupiter:junit-jupiter-api:5.13.4")
++    testRuntimeOnly("org.junit.jupiter:junit-jupiter-engine:5.13.4")
+ 
+ }
+ 
+diff --git a/core/src/main/java/org/mpi_sws/jmc/integrations/junit5/engine/JmcTestEngine.java b/core/src/main/java/org/mpi_sws/jmc/integrations/junit5/engine/JmcTestEngine.java
+index 2b6c2a5..9f2a9ae 100644
+--- a/core/src/main/java/org/mpi_sws/jmc/integrations/junit5/engine/JmcTestEngine.java
++++ b/core/src/main/java/org/mpi_sws/jmc/integrations/junit5/engine/JmcTestEngine.java
+@@ -88,12 +88,15 @@ public class JmcTestEngine implements TestEngine {
+                             try {
+                                 Class<?> javaClass = selector.getJavaClass();
+                                 Method method = selector.getJavaMethod();
+-                                if (IS_JMC_TEST_CONTAINER.test(javaClass)) {
+-                                    engineDescriptor.addChild(
++                                if (IS_JMC_TEST_CONTAINER.test(javaClass)
++                                        || method.getAnnotation(JmcCheckConfiguration.class) != null
++                                        || method.getAnnotation(JmcCheck.class) != null) {
++                                    JmcClassTestDescriptor classDescriptor =
+                                             new JmcClassTestDescriptor(
+-                                                    javaClass, engineDescriptor, false));
+-                                } else {
+-                                    appendTestsInClass(javaClass, engineDescriptor);
++                                                    javaClass, engineDescriptor, false);
++                                    engineDescriptor.addChild(classDescriptor);
++                                    classDescriptor.addChild(
++                                            new JmcMethodTestDescriptor(method, classDescriptor));
+                                 }
+                             } catch (JmcCheckerException e) {
+                                 throw new RuntimeException(e);
+diff --git a/integration-test/build.gradle.kts b/integration-test/build.gradle.kts
+index e0f05c3..2da0b4e 100644
+--- a/integration-test/build.gradle.kts
++++ b/integration-test/build.gradle.kts
+@@ -1,3 +1,5 @@
++import com.github.jengelman.gradle.plugins.shadow.tasks.ShadowJar
++
+ buildscript {
+     // Pin patched versions of vulnerable dependencies pulled transitively onto the
+     // Shadow plugin classpath by com.gradleup.shadow:9.0.0-beta9:
+@@ -33,22 +35,45 @@ checkstyle {
+ dependencies {
+     implementation("org.apache.logging.log4j:log4j-api:2.25.4")
+     implementation("org.apache.logging.log4j:log4j-core:2.25.4")
+-    implementation("org.junit.platform:junit-platform-engine:1.11.3")
+-    testRuntimeOnly("org.junit.platform:junit-platform-launcher")
++    implementation("org.junit.platform:junit-platform-engine:1.13.4")
++    testImplementation("org.junit.platform:junit-platform-launcher:1.13.4")
++    testImplementation(project(":agent"))
+     implementation(project(":core"))
+     implementation("com.google.guava:guava:32.1.2-jre")
+-    testImplementation("org.junit.jupiter:junit-jupiter:5.7.1")
+-    implementation("org.junit.jupiter:junit-jupiter:5.7.1")
++    testImplementation("org.junit.jupiter:junit-jupiter:5.13.4")
++    implementation("org.junit.jupiter:junit-jupiter:5.13.4")
+ }
+ 
+ tasks.test {
+     useJUnitPlatform()
+     dependsOn(":agent:agentJar")
+ 
++    reports {
++        junitXml.required.set(true)
++    }
++
+     val agentJar = project(":agent").projectDir.resolve("build/libs").resolve("agent.jar").absolutePath
+     val jmcRuntimeJar = project(":core").projectDir.resolve("build/libs/core-0.1.2.jar").absolutePath
+ 
+     val agentArg =
+         "-javaagent:$agentJar=debug,instrumentingPackages=org.mpi_sws.jmc.test,jmcRuntimeJarPath=$jmcRuntimeJar"
+     jvmArgs(agentArg)
+-}
+\ No newline at end of file
++}
++
++tasks.register("benchmarkJar", ShadowJar::class) {
++    dependsOn(tasks.testClasses)
++    archiveBaseName.set("jmc-benchmark")
++    archiveVersion.set("")
++    archiveClassifier.set("")
++    configurations.add(project.configurations.getByName("testRuntimeClasspath"))
++    from(sourceSets["main"].output)
++    from(sourceSets["test"].output)
++    mergeServiceFiles()
++
++    manifest {
++        attributes["Main-Class"] = "org.mpi_sws.jmc.benchmark.JmcBenchmarkRunner"
++        attributes["Premain-Class"] = "org.mpi_sws.jmc.agent.InstrumentationAgent"
++        attributes["Can-Redefine-Classes"] = "true"
++        attributes["Can-Retransform-Classes"] = "true"
++    }
++}
+diff --git a/integration-test/src/test/java/org/mpi_sws/jmc/test/programs/ArrayTest.java b/integration-test/src/test/java/org/mpi_sws/jmc/test/programs/ArrayTest.java
+index 1e5a2cc..68f8d72 100644
+--- a/integration-test/src/test/java/org/mpi_sws/jmc/test/programs/ArrayTest.java
++++ b/integration-test/src/test/java/org/mpi_sws/jmc/test/programs/ArrayTest.java
+@@ -59,4 +59,7 @@ public class ArrayTest {
+     public void runDetArrayTestPct() {
+         detArray(3);
+     }
++
++    public static class LastZeroTest {
++    }
+ }
+diff --git a/integration-test/src/test/java/org/mpi_sws/jmc/test/programs/SendRecvTest.java b/integration-test/src/test/java/org/mpi_sws/jmc/test/programs/SendRecvTest.java
+index 942e270..a0b939e 100644
+--- a/integration-test/src/test/java/org/mpi_sws/jmc/test/programs/SendRecvTest.java
++++ b/integration-test/src/test/java/org/mpi_sws/jmc/test/programs/SendRecvTest.java
+@@ -5,39 +5,143 @@ import org.mpi_sws.jmc.annotations.JmcCheck;
+ import org.mpi_sws.jmc.annotations.JmcCheckConfiguration;
+ import org.mpi_sws.jmc.annotations.JmcExpectExecutions;
+ import org.mpi_sws.jmc.annotations.strategies.JmcTrustStrategy;
+-import org.mpi_sws.jmc.test.sendRecv.Buffer;
+-import org.mpi_sws.jmc.test.sendRecv.Receiver;
+-import org.mpi_sws.jmc.test.sendRecv.Sender;
++import org.mpi_sws.jmc.api.util.statements.JmcAssume;
++
++class BufferLocal {
++
++    private int value0 = 0;
++    private int value1 = 0;
++    private int value2 = 0;
++    private int value3 = 0;
++    private int value4 = 0;
++    private int value5 = 0;
++    private int value6 = 0;
++    private int value7 = 0;
++    private int value8 = 0;
++    private int value9 = 0;
++    private int value10 = 0;
++
++    public void read10() {
++        int x10 = value10;
++        if(x10 != 0){
++            int x9 = value9;
++            if(x9 != 0){
++                int x8 = value8;
++                if(x8 != 0){
++                    int x7 = value7;
++                    if(x7 != 0){
++                        int x6 = value6;
++                        if(x6 != 0){
++                            int x5 = value5;
++                            if(x5 != 0){
++                                int x4 = value4;
++                                if(x4 != 0){
++                                    int x3 = value3;
++                                    if(x3 != 0){
++                                        int x2 = value2;
++                                        if(x2 != 0){
++                                            int x1 = value1;
++                                            if(x1 != 0){
++                                                int x0 = value0;
++                                            }
++                                        }
++                                    }
++                                }
++                            }
++                        }
++                    }
++                }
++            }
++        }
++    }
++
++    public void read5() {
++        int x5 = value5;
++        if(x5 != 0){
++            int x4 = value4;
++            if(x4 != 0){
++                int x3 = value3;
++                if(x3 != 0){
++                    int x2 = value2;
++                    if(x2 != 0){
++                        int x1 = value1;
++                        if(x1 != 0){
++                            int x0 = value0;
++                        }
++                    }
++                }
++            }
++        }
++    }
++
++    public void write1()  { value1  = value0 + 1; }
++    public void write2()  { value2  = value1 + 1; }
++    public void write3()  { value3  = value2 + 1; }
++    public void write4()  { value4  = value3 + 1; }
++    public void write5()  { value5  = value4 + 1; }
++    public void write6()  { value6  = value5 + 1; }
++    public void write7()  { value7  = value6 + 1; }
++    public void write8()  { value8  = value7 + 1; }
++    public void write9()  { value9  = value8 + 1; }
++    public void write10() { value10 = value9 + 1; }
++}
++
+ 
+ public class SendRecvTest {
+ 
+-    private void sendRecvTest() {
+-        Buffer b = new Buffer(0);
+-        Sender sender = new Sender(b);
+-        Receiver receiver = new Receiver(b);
++    private void sendRecvTest10() {
++        BufferLocal b = new BufferLocal();
++
++        var r   = new Thread( () -> b.read10() );
++        var w1  = new Thread( () -> b.write1() );
++        var w2  = new Thread( () -> b.write2() );
++        var w3  = new Thread( () -> b.write3() );
++        var w4  = new Thread( () -> b.write4() );
++        var w5  = new Thread( () -> b.write5() );
++        var w6  = new Thread( () -> b.write6() );
++        var w7  = new Thread( () -> b.write7() );
++        var w8  = new Thread( () -> b.write8() );
++        var w9  = new Thread( () -> b.write9() );
++        var w10 = new Thread( () -> b.write10() );
++
++        r.start();
++        w1.start();
++        w2.start();
++        w3.start();
++        w4.start();
++        w5.start();
++        w6.start();
++        w7.start();
++        w8.start();
++        w9.start();
++        w10.start();
+ 
+-        receiver.start();
+-        sender.start();
+ 
+         try {
+-            sender.join();
+-            receiver.join();
++            r.join();
++            w1.join();
++            w2.join();
++            w3.join();
++            w4.join();
++            w5.join();
++            w6.join();
++            w7.join();
++            w8.join();
++            w9.join();
++            w10.join();
+         } catch (InterruptedException e) {
+             throw new RuntimeException(e);
+         }
+     }
+ 
++
++
+     @JmcCheck
+-    @JmcCheckConfiguration(numIterations = 100000)
++    @JmcCheckConfiguration(numIterations = 3328)
+     @JmcTrustStrategy
+-    @JmcExpectExecutions(1)
++    @JmcExpectExecutions(2)
+     public void runSendRecvTest() {
+-        sendRecvTest();
++        sendRecvTest10();
+     }
+ 
+-    @JmcCheck
+-    @JmcCheckConfiguration(numIterations = 10, strategy = "pct")
+-    public void runSendRecvTestPct() {
+-        sendRecvTest();
+-    }
+-}
++}
+\ No newline at end of file
