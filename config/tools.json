@@ -6,9 +6,9 @@
   },
   "lincheck": {
     "repo": "https://github.com/JetBrains/lincheck",
-    "commit": "a1e02bfda2948c02605ef7ac83c433c71c67ec6c",
+    "commit": "10e1c43629efbf70cc0ec01b3a37db823e24425e",
     "patches": [],
-    "_comment": "Lincheck 3.7 lacks the event-structure exploration counters. Use the setup script's local Lincheck checkout option to test other builds."
+    "_comment": "Includes the event-structure exploration counters used for the benchmark tables. Use the setup script's local Lincheck checkout option to test other builds."
   },
   "jmc": {
     "repo": "https://github.com/mpi-sws-rse/jmc",

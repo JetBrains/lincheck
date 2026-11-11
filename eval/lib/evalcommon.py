@@ -122,15 +122,24 @@ import re
 RE_ITERATION = re.compile(r"Iteration finished: (\d+) invocations run")
 RE_STATS_BLOCK = "Event structure exploration statistics:"
 RE_STATS = {
+    # Two label spellings: the older labels (`#Discarded invocations`, `execution graph`) and the
+    # mirrored public commit 10e1c436 (`#Discarded early`, `exec graph`, `event struct`).
     "total_invocations": re.compile(r"#Total invocations\s*=\s*(\d+)"),
     "consistent": re.compile(r"#consistent\s*=\s*(\d+)"),
     "inconsistent": re.compile(r"#inconsistent\s*=\s*(\d+)"),
     "blocked": re.compile(r"#blocked\s*=\s*(\d+)"),
-    "discarded": re.compile(r"#Discarded invocations\s*=\s*(\d+)"),
-    "avg_execution_events": re.compile(r"#Events per execution graph\s*\(avg\)\s*=\s*([\d.]+)"),
-    "avg_event_structure_events": re.compile(r"#Events per event structure\s*\(avg\)\s*=\s*([\d.]+)"),
-    "max_execution_events": re.compile(r"#Events in execution graph\s*\(max\)\s*=\s*(\d+)"),
-    "max_event_structure_events": re.compile(r"#Events in event structure\s*\(max\)\s*=\s*(\d+)"),
+    "discarded": re.compile(r"#Discarded (?:invocations|early)\s*=\s*(\d+)"),
+    "lock_violations": re.compile(r"#Lock\s+violations\s*=\s*(\d+)"),
+    "atomicity_violations": re.compile(r"#Atom\.\s+violations\s*=\s*(\d+)"),
+    "release_acquire_violations": re.compile(r"#RelAcq\s+violations\s*=\s*(\d+)"),
+    "final_field_violations": re.compile(r"#Final\s+violations\s*=\s*(\d+)"),
+    "sequential_consistency_violations": re.compile(r"#SeqCst\s+violations\s*=\s*(\d+)"),
+    "sc_coherence_phase_violations": re.compile(r"#coher\.\s+phase\s*=\s*(\d+)"),
+    "sc_replay_phase_violations": re.compile(r"#replay\s+phase\s*=\s*(\d+)"),
+    "avg_execution_events": re.compile(r"#Events per exec(?:ution)? graph\s*\(avg\)\s*=\s*([\d.]+)"),
+    "avg_event_structure_events": re.compile(r"#Events per event struct(?:ure)?\s*\(avg\)\s*=\s*([\d.]+)"),
+    "max_execution_events": re.compile(r"#Events in exec(?:ution)? graph\s*\(max\)\s*=\s*(\d+)"),
+    "max_event_structure_events": re.compile(r"#Events in event struct(?:ure)?\s*\(max\)\s*=\s*(\d+)"),
 }
 
 
@@ -157,7 +166,7 @@ def parse_lincheck_exploration(stderr_text):
            "stats_blocks": len(blocks)}
     if not blocks:
         agg.update({k: None for k in ("graphs_total_invocations", "consistent", "inconsistent", "blocked",
-                                       "discarded", "graphs_considered", "events")})
+                                       "discarded", "violations", "graphs_considered", "events")})
         return agg
     def total(key):
         vals = [b[key] for b in blocks]
@@ -167,6 +176,9 @@ def parse_lincheck_exploration(stderr_text):
     agg["inconsistent"] = total("inconsistent")
     agg["blocked"] = total("blocked")
     agg["discarded"] = total("discarded")
+    agg["violations"] = {k: total(k) for k in ("lock_violations", "atomicity_violations", "release_acquire_violations",
+                                               "final_field_violations", "sequential_consistency_violations",
+                                               "sc_coherence_phase_violations", "sc_replay_phase_violations")}
     agg["graphs_considered"] = (agg["graphs_total_invocations"] + agg["discarded"]
                                 if agg["discarded"] is not None and agg["graphs_total_invocations"] is not None else None)
     if all(b["avg_execution_events"] is not None for b in blocks):
