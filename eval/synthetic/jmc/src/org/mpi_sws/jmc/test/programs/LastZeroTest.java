@@ -369,7 +369,7 @@ public class LastZeroTest {
     @JmcCheck
     @JmcCheckConfiguration(numIterations = 1_000_000)
     @JmcTrustStrategy
-    @JmcExpectExecutions(2)
+    @JmcExpectExecutions(147456)
     public void runLastZeroTest15() {
         lastZeroTest15();
     }

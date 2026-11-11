@@ -45,12 +45,13 @@ def repeats_for(args, case):
 def classify(executions, expected, exit_code, timed_out, exhausted=True):
     if timed_out:
         return "TIMEOUT"
+    # A reported, non-exhausted count is a cap hit even when the budget assertion made the JVM exit non-zero.
+    if executions is not None and not exhausted:
+        return "CAP_REACHED"
     if exit_code != 0:
         return "TOOL_ERROR"
     if executions is None:
         return "NO_COUNT"
-    if not exhausted:
-        return "CAP_REACHED"
     return "PASS" if executions == expected else "COUNT_MISMATCH"
 
 

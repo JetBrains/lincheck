@@ -35,7 +35,13 @@ def run_one(case, repeat, args):
                    "executions": int(counts[-1]) if counts else None,
                    "blocked_iterations": int(blocked[-1]) if blocked else None,
                    "tool_seconds": float(inner[-1]) if inner else None})
-    record["status"] = sc.classify(record["executions"], spec["expected"], rc, timed_out)
+    # The artefact's `@JmcExpectExecutions` value can disagree with the exhaustive count (lastzero(15) says 2);
+    # JMC then fails the JUnit method after a complete exploration.  The count and time are still the
+    # checker's, so the mismatch is recorded and does not make the run a tool error.
+    mismatch = re.search(r"JmcCheckerException: Expected (\d+) executions, but got (\d+)", output)
+    record["annotation_mismatch"] = {"annotated": int(mismatch.group(1)), "explored": int(mismatch.group(2))} if mismatch else None
+    effective_rc = 0 if mismatch and record["executions"] is not None and "Model checking completed covering" in output else rc
+    record["status"] = sc.classify(record["executions"], spec["expected"], effective_rc, timed_out)
     return record
 
 
