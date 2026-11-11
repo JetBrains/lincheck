@@ -13,6 +13,10 @@ internal fun <O : Options<O, *>> O.recordCheck(testClass: Class<*>) {
         System.getProperty("eval.loopSwitch")?.toInt()?.let {
             loopIterationsBeforeThreadSwitch(it)
         }
+        // Raised for the SingleWriterHashTable supplement, whose resize loop exceeds the default bound of 50.
+        System.getProperty("eval.loopBound")?.toInt()?.let {
+            loopBound(it)
+        }
     }
     val cfg = createTestConfigurations(testClass)
     val model = (cfg as? ModelCheckingCTestConfiguration)?.memoryModel
