@@ -179,7 +179,12 @@ The tables use `tool_seconds` for Table 6.2 and `junit_seconds` for Table 6.1 (t
 - `eval/datastructures/lincheck/src`: the artefact's `integration-test/.../datastructures/eventstructure` classes
   and their support classes, with `MemoryModel.JAM21` renamed to the current `MemoryModel.RelaxedJava`,
   `checkImpl` recording (`Recording.kt`) in place of the artefact's `expected = AssertionError` assertions,
-  and the JUnit launcher `SingleMethodRunner`.
+  the JUnit launcher `SingleMethodRunner`,
+  and `ESingleWriterHashTableTest` pinned to initial capacity 32 and loop bound 300
+  (the artefact: capacity 30 and the default bound 50, under which every strategy stopped with `ManagedLivelockFailure`
+  in a resize copy loop).
+  With capacity 32, the keys Lincheck generates for this test (about −5 to 5) never fill both probed slots,
+  so no resize runs and the bound is not reached; it is pinned so that a resize, if one occurs, is not cut off.
 - `eval/synthetic/lincheck/src`: the TruSt programs as Lincheck litmus tests (`ThesisTrustTests.kt`) with the
   measurement wrapper `ThesisBenchmark.kt`.
 - `eval/synthetic/jmc/src`: the artefact's `LastZeroTest`, `ExpMem1Test` and `ExmMem2Test`.
