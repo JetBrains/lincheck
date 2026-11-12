@@ -63,5 +63,5 @@ def run_one(case, repeat, args):
 
 if __name__ == "__main__":
     p = sc.parser("lincheck", __doc__)
-    p.add_argument("--budget", type=int, help="override the invocation cap of every case (default: the artefact's per-case caps)")
+    p.add_argument("--budget", type=int, help="override the invocation cap of every case (default: 2,000,000 for every case)")
     sys.exit(sc.loop(p.parse_args(), "lincheck", run_one))

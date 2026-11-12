@@ -53,6 +53,12 @@ import org.junit.Ignore
 import java.lang.invoke.VarHandle
 import kotlin.concurrent.thread
 
+// One invocation cap for every benchmark, the largest any of them needs: exp-mem(9) exhausts after 1,385,179
+// invocations on 10e1c436 (725,760 consistent). The artefact's per-test caps (20,000 to 1,000,000) cut off
+// exp-mem(8) at 100,000 invocations and exp-mem(9) at 1,000,000.
+// A run that exhausts below the cap is unaffected by its size.
+private const val INVOCATION_BUDGET = 2_000_000
+
 @Suppress("UNUSED_VARIABLE")
 class ThesisTrustTests {
 
@@ -88,7 +94,7 @@ class ThesisTrustTests {
             }
         }
 
-        thesisBenchmark(LastZero::class.java, testScenario, assertSame(setOf(Unit), 3328), MemoryModel.SequentialConsistency, 100_000) { }
+        thesisBenchmark(LastZero::class.java, testScenario, assertSame(setOf(Unit), 3328), MemoryModel.SequentialConsistency, INVOCATION_BUDGET) { }
     }
 
     @Test
@@ -126,7 +132,7 @@ class ThesisTrustTests {
             }
         }
 
-        thesisBenchmark(LastZero::class.java, testScenario, assertSame(setOf(Unit), 32768), MemoryModel.SequentialConsistency, 100_000) {}
+        thesisBenchmark(LastZero::class.java, testScenario, assertSame(setOf(Unit), 32768), MemoryModel.SequentialConsistency, INVOCATION_BUDGET) {}
     }
 
     @Test
@@ -166,12 +172,12 @@ class ThesisTrustTests {
             }
         }
 
-        thesisBenchmark(LastZero::class.java, testScenario, assertSame(setOf(Unit), 147456), MemoryModel.SequentialConsistency, 200_000) {}
+        thesisBenchmark(LastZero::class.java, testScenario, assertSame(setOf(Unit), 147456), MemoryModel.SequentialConsistency, INVOCATION_BUDGET) {}
     }
 
     @Test
     fun testExpMem_7() {
-        thesisBenchmark(assertSame(setOf(1), 10_080), MemoryModel.SequentialConsistency, 20_000) {
+        thesisBenchmark(assertSame(setOf(1), 10_080), MemoryModel.SequentialConsistency, INVOCATION_BUDGET) {
             val x = AtomicInteger(0);
             val y = AtomicInteger(0);
 
@@ -217,7 +223,7 @@ class ThesisTrustTests {
 
     @Test
     fun testExpMem_8() {
-        thesisBenchmark(assertSame(setOf(1), 80_640), MemoryModel.SequentialConsistency, 100_000) {
+        thesisBenchmark(assertSame(setOf(1), 80_640), MemoryModel.SequentialConsistency, INVOCATION_BUDGET) {
             val x = AtomicInteger(0);
             val y = AtomicInteger(0);
 
@@ -267,7 +273,7 @@ class ThesisTrustTests {
 
     @Test
     fun testExpMem_9() {
-        thesisBenchmark(assertSame(setOf(1), 725_760), MemoryModel.SequentialConsistency, 1_000_000) {
+        thesisBenchmark(assertSame(setOf(1), 725_760), MemoryModel.SequentialConsistency, INVOCATION_BUDGET) {
             val x = AtomicInteger(0);
             val y = AtomicInteger(0);
 
@@ -321,7 +327,7 @@ class ThesisTrustTests {
 
     @Test
     fun testExpMem2_4() {
-        thesisBenchmark(assertSame(setOf(1), 3637), MemoryModel.SequentialConsistency, 1_000_000) {
+        thesisBenchmark(assertSame(setOf(1), 3637), MemoryModel.SequentialConsistency, INVOCATION_BUDGET) {
             val x = AtomicInteger(0);
 
             val t1 = thread {
@@ -360,7 +366,7 @@ class ThesisTrustTests {
 
     @Test
     fun testExpMem2_5() {
-        thesisBenchmark(assertSame(setOf(1), 52906), MemoryModel.SequentialConsistency, 1_000_000) {
+        thesisBenchmark(assertSame(setOf(1), 52906), MemoryModel.SequentialConsistency, INVOCATION_BUDGET) {
             val x = AtomicInteger(0);
 
             val t1 = thread {
@@ -403,7 +409,7 @@ class ThesisTrustTests {
     }
     @Test
     fun testExpMem2_6() {
-        thesisBenchmark(assertSame(setOf(1), 916855), MemoryModel.SequentialConsistency, 1_000_000) {
+        thesisBenchmark(assertSame(setOf(1), 916855), MemoryModel.SequentialConsistency, INVOCATION_BUDGET) {
             val x = AtomicInteger(0);
 
             val t1 = thread {

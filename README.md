@@ -89,6 +89,10 @@ GenMC is built with CMake (`RelWithDebInfo`, as in the artefact) inside its sour
 with the expected number of complete executions per tool (Lincheck explores fewer *exp-mem-2* executions
 than GenMC and JMC, as in the thesis) and the artefact's repetition counts.
 All three tools run the sequentially consistent model; GenMC receives `--sc --nthreads=1 --v1`.
+Every Lincheck synthetic test has the same invocation cap of 2,000,000, the largest any case needs
+(exp-mem(9) exhausts after 1,385,179 invocations, of which 725,760 are consistent);
+the artefact's per-test caps (20,000 to 1,000,000) cut off exp-mem(8) and exp-mem(9) before exhaustion.
+JMC keeps the artefact's uniform `numIterations = 1_000_000`, which covers every JMC case except the skipped exp-mem-2(6).
 JMC's *exp-mem-2*(6) is skipped unless requested, as in the artefact.
 
 Each record (`results/synthetic/<tool>/<case>-rep<k>.json`) holds the status
