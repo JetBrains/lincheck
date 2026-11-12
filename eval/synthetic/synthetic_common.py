@@ -19,7 +19,7 @@ def parser(tool, description):
     p.add_argument("--quick", action="store_true", help="run only the cases marked `quick` in cases.json")
     p.add_argument("--repeats", type=int, default=None, help="repetitions per case (default: 1; `thesis` uses the artefact's counts)")
     p.add_argument("--thesis-repeats", action="store_true", help="use the artefact's per-case repetition counts")
-    p.add_argument("--timeout", type=float, default=1800, help="wall-clock limit per run in seconds")
+    p.add_argument("--timeout", type=float, default=1200, help="wall-clock limit per run in seconds")
     p.add_argument("--output", type=lambda s: Path(s).resolve(), default=ec.RESULTS,
                    help="results root (default: results/); resolved to an absolute path because the tools run in their own working directories")
     p.add_argument("--resume", action="store_true", help="skip runs whose result file already exists")

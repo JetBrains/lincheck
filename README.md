@@ -51,7 +51,9 @@ the checker under test is the public [JetBrains/lincheck](https://github.com/Jet
 
 `--suites`, `--tools` and `--strategies` select parts of the matrix,
 `--thesis-repeats` applies the artefact's per-case repetition counts to the synthetic benchmarks,
-`--timeout` bounds every run (default: 1,800 s per run in both suites), and `--resume` keeps the records already present in `results/`.
+`--timeout` bounds every run (default: 1,200 s per synthetic run;
+1,800 s per data-structure cell, whose test methods also carry a 20-minute JUnit timeout),
+and `--resume` keeps the records already present in `results/`.
 
 ### Set-up by hand
 
