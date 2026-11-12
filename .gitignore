@@ -5,3 +5,5 @@
 !/results/.gitkeep
 __pycache__/
 *.pyc
+/results-*/
+/logs/
