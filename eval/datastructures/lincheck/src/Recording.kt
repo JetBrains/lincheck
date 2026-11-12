@@ -9,6 +9,10 @@ import org.jetbrains.lincheck.datastructures.Options
 
 /** Records returned checker failures without treating arbitrary AssertionErrors as benchmark success. */
 internal fun <O : Options<O, *>> O.recordCheck(testClass: Class<*>) {
+    // Overrides the test class's per-scenario invocation budget, for budget-search experiments.
+    System.getProperty("eval.invocations")?.toInt()?.let {
+        invocationsPerIteration(it)
+    }
     if (this is ModelCheckingOptions) {
         System.getProperty("eval.loopSwitch")?.toInt()?.let {
             loopIterationsBeforeThreadSwitch(it)
