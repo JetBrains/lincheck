@@ -6,9 +6,9 @@
   },
   "lincheck": {
     "repo": "https://github.com/JetBrains/lincheck",
-    "commit": "10e1c43629efbf70cc0ec01b3a37db823e24425e",
+    "commit": "017abd2f428832b936edeb5b20d691791e69ae55",
     "patches": [],
-    "_comment": "Includes the event-structure exploration counters used for the benchmark tables. Use the setup script's local Lincheck checkout option to test other builds."
+    "_comment": "Includes the exploration counters and the overwritten-write read-candidate filter for the release-acquire and Relaxed Java checkers. The earlier experiments used `10e1c436`. Use the setup script's local Lincheck checkout option to test other builds."
   },
   "jmc": {
     "repo": "https://github.com/mpi-sws-rse/jmc",
