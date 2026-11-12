@@ -79,7 +79,7 @@ GenMC is built with CMake (`RelWithDebInfo`, as in the artefact) inside its sour
 
 | Tool | Default commit | Notes |
 | --- | --- | --- |
-| Lincheck | [`a1e02bfd`](https://github.com/JetBrains/lincheck/commit/a1e02bfda2948c02605ef7ac83c433c71c67ec6c) | The initial Lincheck 3.7 baseline lacks the event-structure exploration counters. The configured checkout revision is in `config/tools.json`. Use the setup script's local Lincheck checkout option to test other builds. |
+| Lincheck | [`017abd2f`](https://github.com/JetBrains/lincheck/commit/017abd2f428832b936edeb5b20d691791e69ae55) | Includes the exploration counters and the overwritten-write read-candidate filter for the release-acquire and Relaxed Java checkers. The earlier experiments used `10e1c436`. Use the setup script's local Lincheck checkout option to test other builds. |
 | JMC | `5e532034` | The upstream commit matching the artefact's JMC snapshot (621 of 631 files identical). [`patches/jmc`](patches/jmc) carries the artefact's remaining changes: JUnit 5.13 dependency bumps, `JmcTestEngine` discovery of `@JmcCheck` methods, two test fixes. The synthetic tests are the overlay, not a patch. |
 | GenMC | `29b03a66` (v0.17.0) | The revision named in the artefact README. [`patches/genmc/0001`](patches/genmc/0001-llvm19-build-fixes.patch) makes it build with LLVM 19; [`0002`](patches/genmc/0002-disable-revisit-optimization.patch) is the artefact's removal of `tryOptimizeRevisits` in `GenMCDriver.cpp`, which changes GenMC's exploration. Drop it from `config/tools.json` to measure unmodified GenMC. |
 
