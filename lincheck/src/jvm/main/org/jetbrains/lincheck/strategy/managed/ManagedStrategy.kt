@@ -1789,7 +1789,13 @@ internal abstract class ManagedStrategy(
         val methodDescriptor = context.methodPool[methodId]
         // check if the called method is an atomics API method
         // (e.g., Atomic classes, AFU, VarHandle memory access API, etc.)
-        val atomicMethodDescriptor = getAtomicMethodDescriptor(receiver, methodDescriptor.className, methodDescriptor.methodName)
+        val atomicMethodDescriptor = getAtomicMethodDescriptor(
+            receiver,
+            methodDescriptor.className,
+            methodDescriptor.methodName,
+            methodDescriptor.argumentTypes,
+            params,
+        )
 
         // process method effect on the static memory snapshot
         processMethodEffectOnStaticSnapshot(receiver, params, atomicMethodDescriptor)
