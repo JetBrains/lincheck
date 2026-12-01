@@ -16,6 +16,7 @@ import org.jetbrains.lincheck.Lincheck;
 import org.jetbrains.lincheck.LincheckAssertionError;
 import org.junit.Test;
 
+import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 
 public class JavaAPITest {
@@ -78,6 +79,56 @@ public class JavaAPITest {
             }
 
             assertFalse(results[0] == 1 && results[1] == 1);
+        });
+    }
+
+    private static class Counter {
+        int i;
+    }
+
+    @Test(expected = LincheckAssertionError.class)
+    public void testThreadLambdaSharedLocalObject() {
+        Lincheck.runConcurrentTest(() -> {
+            Counter a = new Counter();
+            Thread t1 = new Thread(() -> a.i++);
+            Thread t2 = new Thread(() -> a.i++);
+            t1.start();
+            t2.start();
+            try {
+                t1.join();
+                t2.join();
+            } catch (InterruptedException e) {
+                throw new RuntimeException(e);
+            }
+            assertEquals(2, a.i);
+        });
+    }
+
+    @Test(expected = LincheckAssertionError.class)
+    public void testThreadRunnableSharedLocalObject() {
+        Lincheck.runConcurrentTest(() -> {
+            Counter a = new Counter();
+            Thread t1 = new Thread(new Runnable() {
+                @Override
+                public void run() {
+                    a.i++;
+                }
+            });
+            Thread t2 = new Thread(new Runnable() {
+                @Override
+                public void run() {
+                    a.i++;
+                }
+            });
+            t1.start();
+            t2.start();
+            try {
+                t1.join();
+                t2.join();
+            } catch (InterruptedException e) {
+                throw new RuntimeException(e);
+            }
+            assertEquals(2, a.i);
         });
     }
 
