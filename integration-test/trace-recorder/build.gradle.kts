@@ -45,7 +45,7 @@ tasks {
 
     val prerequisites = registerTraceAgentIntegrationTestsPrerequisites(when (integrationTestSuiteType) {
         TraceAgentIntegrationTestSuite.Basic -> setOf(
-            "kotlinx.collections.immutable", "TraceDebuggerExamples", "kotlinx.coroutines", "kotlinx-datetime",
+            "kotlinx.collections.immutable", "kotlinx.coroutines", "kotlinx-datetime",
         )
         TraceAgentIntegrationTestSuite.KotlinCompiler -> setOf("kotlin")
         TraceAgentIntegrationTestSuite.Ktor -> setOf("ktor")
@@ -53,8 +53,9 @@ tasks {
         TraceAgentIntegrationTestSuite.All -> null
         null -> emptySet()
     })
-    val copyClasspathClashProjects = when (integrationTestSuiteType) {
-        TraceAgentIntegrationTestSuite.Basic, TraceAgentIntegrationTestSuite.All -> copyClasspathClashTestProjects()
+    val copyInRepoTestProjects = when (integrationTestSuiteType) {
+        TraceAgentIntegrationTestSuite.Basic, TraceAgentIntegrationTestSuite.All ->
+            copyClasspathClashTestProjects() + copyTestProject("trace-recorder-samples")
         else -> emptyList()
     }
     val copyTraceRecorderFatJar = copyTraceAgentFatJar(project(":trace-recorder"), "traceRecorderFatJar", prerequisites)
@@ -129,7 +130,7 @@ tasks {
         outputs.cacheIf { false }
         dependsOn(prerequisites)
         dependsOn(copyTraceRecorderFatJar)
-        copyClasspathClashProjects.forEach { dependsOn(it) }
+        copyInRepoTestProjects.forEach { dependsOn(it) }
     }
 
     // Regenerates the `…/impl/generated/*GeneratedTests.kt` files from the `*Tests.json` data.

@@ -14,8 +14,8 @@ import AbstractGradleTraceIntegrationTest
 import org.junit.jupiter.api.Test
 import java.nio.file.Paths
 
-class TraceDebuggerExamplesTraceRecorderIntegrationTest : AbstractGradleTraceIntegrationTest() {
-    override val projectPath: String = Paths.get("build", "integrationTestProjects", "TraceDebuggerExamples").toString()
+class SamplesTraceRecorderIntegrationTest : AbstractGradleTraceIntegrationTest() {
+    override val projectPath: String = Paths.get("build", "integrationTestProjects", "trace-recorder-samples").toString()
 
     @Test
     fun simpleProgramNonFailingTest() {

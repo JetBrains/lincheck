@@ -13,6 +13,7 @@ import org.gradle.api.Project
 import org.gradle.api.Task
 import org.gradle.api.file.RelativePath
 import org.gradle.api.tasks.Copy
+import org.gradle.api.tasks.Sync
 import org.gradle.api.tasks.TaskProvider
 import org.gradle.api.tasks.testing.Test
 import org.gradle.api.tasks.bundling.Jar
@@ -120,18 +121,24 @@ private val classpathClashTestProjects = listOf(
 )
 
 /**
+ * Stages the in-repo project `integration-test/test-projects/[projectName]` next to the downloaded ones,
+ * under `build/integrationTestProjects/<name>`, so the tests find every project in one place
+ * and the Gradle builds they drive never write into the checked-in sources.
+ */
+fun Project.copyTestProject(projectName: String): TaskProvider<Sync> =
+    tasks.register<Sync>("${projectName}_copyTestProject") {
+        from(rootProject.layout.projectDirectory.dir("integration-test/test-projects/$projectName"))
+        into(layout.buildDirectory.dir("integrationTestProjects/$projectName"))
+    }
+
+/**
  * Stages the `*-classpath-clash` projects next to the downloaded integration-test projects.
  *
  * The projects are shared by the trace-recorder and live-debugger classpath-isolation tests,
  * so they live in `integration-test/test-projects` rather than in either consumer.
  */
-fun Project.copyClasspathClashTestProjects(): List<TaskProvider<Copy>> =
-    classpathClashTestProjects.map { projectName ->
-        tasks.register<Copy>("${projectName}_copyTestProject") {
-            from(rootProject.layout.projectDirectory.dir("integration-test/test-projects/$projectName"))
-            into(layout.buildDirectory.dir("integrationTestProjects/$projectName"))
-        }
-    }
+fun Project.copyClasspathClashTestProjects(): List<TaskProvider<Sync>> =
+    classpathClashTestProjects.map { copyTestProject(it) }
 
 /**
  * Tells the integration tests which Gradle installation runs this build, as `lincheck.hostGradleHome`.

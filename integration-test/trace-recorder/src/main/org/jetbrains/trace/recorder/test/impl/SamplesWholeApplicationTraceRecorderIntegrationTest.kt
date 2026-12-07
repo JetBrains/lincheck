@@ -19,10 +19,10 @@ import java.nio.file.Paths
  * `class=""` / `method=""` arguments set to empty strings, so it traces
  * the full JVM lifetime and stops on JVM exit via the shutdown hook.
  */
-class TraceDebuggerExamplesWholeApplicationTraceRecorderIntegrationTest : AbstractWholeApplicationTraceIntegrationTest() {
-    override val projectPath: String = Paths.get("build", "integrationTestProjects", "TraceDebuggerExamples").toString()
+class SamplesWholeApplicationTraceRecorderIntegrationTest : AbstractWholeApplicationTraceIntegrationTest() {
+    override val projectPath: String = Paths.get("build", "integrationTestProjects", "trace-recorder-samples").toString()
 
-    override val goldenDataFolderName: String = "TraceDebuggerExamples.wholeAppTracing"
+    override val goldenDataFolderName: String = "trace-recorder-samples.wholeAppTracing"
 
     @Test
     fun specificTestIsTracedInWholeAppMode() {

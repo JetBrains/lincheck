@@ -115,7 +115,8 @@ fun isRecognizedLoggingLibraryClass(className: String) =
  * Determines whether a given class name belongs to a recognized Apache library.
  */
 fun isRecognizedApacheLibraryClass(className: String) =
-    className.startsWith("org.apache.commons.lang.")
+    className.startsWith("org.apache.commons.lang.") ||
+    className.startsWith("org.apache.commons.lang3.")
 
 /**
  * Checks if a given class name belongs to a recognized uninstrumented library class.
