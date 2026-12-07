@@ -130,11 +130,12 @@ tasks {
         dependsOn(":common:publishMavenPublicationToArtifactsRepository")
         dependsOn(":jvm-agent:publishMavenPublicationToArtifactsRepository")
         dependsOn(":trace:publishMavenPublicationToArtifactsRepository")
-        dependsOn(":live-debugger-protocol:publishMavenPublicationToArtifactsRepository")
-        dependsOn(":trace-recorder-protocol:publishMavenPublicationToArtifactsRepository")
         dependsOn(":lincheck:publishMavenPublicationToArtifactsRepository")
 
         from(layout.buildDirectory.dir("artifacts/maven"))
+        // Exclude protocol artifacts left in the staging directory by earlier builds.
+        exclude("org/jetbrains/lincheck/lincheck-live-debugger-protocol/**")
+        exclude("org/jetbrains/lincheck/lincheck-trace-recorder-protocol/**")
         archiveFileName.set("bundle.zip")
         destinationDirectory.set(layout.buildDirectory)
     }
