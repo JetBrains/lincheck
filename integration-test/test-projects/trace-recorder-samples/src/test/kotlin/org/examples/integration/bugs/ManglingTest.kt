@@ -94,7 +94,7 @@ class ManglingTest {
 
     @JvmInline
     value class Wrapper(val x: Int) {
-        context(a: Wrapper, _: Int)
+        context(a: Tag, _: Int)
         fun Wrapper.f(): String {
             val wrapper1 = this
             val wrapper2 = a
@@ -107,7 +107,7 @@ class ManglingTest {
     @Test
     fun testReceivers() {
         with(Wrapper(1)) {
-            context(Wrapper(2), 3) {
+            context(Tag(2), 3) {
                 println(Wrapper(4).f())
             }
         }
@@ -130,3 +130,10 @@ class ManglingTest {
 internal object A {
     internal fun requiresAccessor() {}
 }
+
+/**
+ * Context parameter type of [ManglingTest.Wrapper.f]: not a [ManglingTest.Wrapper],
+ * which Kotlin 2.3 would consider shadowing the dispatch receiver at the call site.
+ */
+@JvmInline
+value class Tag(val x: Int)
