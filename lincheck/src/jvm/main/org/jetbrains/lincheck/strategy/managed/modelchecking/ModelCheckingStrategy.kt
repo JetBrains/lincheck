@@ -520,7 +520,10 @@ internal class LocalObjectManager : BaseObjectTracker() {
                 wasLocal ||
                 // lambdas do not appear in localObjects because its class is generated at runtime,
                 // so we do not instrument its constructor (<init> blocks) invocations
-                isJavaLambdaClass(obj.javaClass.name)
+                isJavaLambdaClass(obj.javaClass.name) ||
+                // on JDK 21+, `Thread` stores its `Runnable` task inside `Thread$FieldHolder`,
+                // which is allocated inside uninstrumented `Thread.<init>`
+                obj.javaClass.name == "java.lang.Thread\$FieldHolder"
             )
         }
     }
