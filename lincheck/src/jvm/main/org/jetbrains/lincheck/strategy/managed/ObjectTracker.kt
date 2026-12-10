@@ -239,13 +239,14 @@ fun ObjectTracker.getObjectNumberOrDefault(obj: Any): Int =
 /**
  * Retrieves the unique serial object number for the given object.
  *
- * @param obj the object for which the object number is to be retrieved.
- * @return the unique object number if the object is registered in the tracker.
- *    Otherwise, throws a NullPointerException exception.
+ * An object the tracker has not seen yet, e.g., a monitor created in uninstrumented code,
+ * is registered as an external object.
  *
+ * @param obj the object for which the object number is to be retrieved.
+ * @return the unique object number of the object.
  */
 fun ObjectTracker.getObjectNumber(obj: Any): Int =
-    get(obj)!!.objectNumber
+    registerObjectIfAbsent(obj).objectNumber
 
 /**
  * Retrieves the display number of a given object.

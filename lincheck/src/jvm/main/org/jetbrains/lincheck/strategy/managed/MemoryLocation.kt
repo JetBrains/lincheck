@@ -85,7 +85,7 @@ internal fun ObjectTracker.getAtomicAccessMemoryLocation(
         AtomicApiKind.ATOMIC_OBJECT -> {
             AtomicPrimitiveMemoryLocation(
                 clazz = info.clazz!!,
-                objID = get(info.obj)!!.objectNumber,
+                objID = registerObjectIfAbsent(info.obj!!).objectNumber,
                 type = getAtomicType(receiver)!!,
             )
         }
