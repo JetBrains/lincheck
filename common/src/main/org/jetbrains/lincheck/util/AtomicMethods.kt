@@ -105,16 +105,36 @@ data class AtomicMethodAccessInfo(
     val arguments: List<Any?>,
 )
 
-fun getAtomicMethodDescriptor(obj: Any?, className: String, methodName: String): AtomicMethodDescriptor? {
+fun getAtomicMethodDescriptor(
+    obj: Any?,
+    className: String,
+    methodName: String,
+    argumentTypes: List<Types.Type>? = null,
+    params: Array<Any?>? = null,
+): AtomicMethodDescriptor? {
     return when {
         isAtomic(obj)                       -> atomicMethods[methodName]
         isAtomicArray(obj)                  -> atomicArrayMethods[methodName]
         isAtomicFieldUpdater(obj)           -> atomicFieldUpdaterMethods[methodName]
         isVarHandle(obj)                    -> varHandleMethods[methodName]
-        isUnsafe(obj)                       -> unsafeMethods[methodName]
+        isUnsafe(obj)                       -> unsafeMethods[methodName]?.takeIf { descriptor ->
+            descriptor.kind == FENCE || isHeapUnsafeAccess(argumentTypes, params)
+        }
         isFence(obj, className, methodName) -> varHandleFenceMethods[methodName]
         else                                -> null
     }
+}
+
+private fun isHeapUnsafeAccess(argumentTypes: List<Types.Type>?, params: Array<Any?>?): Boolean {
+    if (argumentTypes != null &&
+        (argumentTypes.size < 2 || argumentTypes[0] != Types.OBJECT_TYPE || argumentTypes[1] != Types.LONG_TYPE)
+    ) {
+        return false
+    }
+    if (params != null && (params.size < 2 || params[0] == null || params[1] !is Long)) {
+        return false
+    }
+    return true
 }
 
 /**
