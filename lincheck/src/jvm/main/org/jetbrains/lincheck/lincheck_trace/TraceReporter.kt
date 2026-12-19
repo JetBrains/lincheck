@@ -105,8 +105,10 @@ private fun MultiThreadedTable<TraceNode>.splitIntoSections(): List<MultiThreade
     while (i < nodes.size) {
         val start = nodes.indexOf(from = i) { it.tracePoint is SectionDelimiterTracePoint }
             .takeIf { it != -1 } ?: break
-        val end = nodes.indexOf(from = start + 1) { it.tracePoint is SectionDelimiterTracePoint }
-            .takeIf { it != -1 } ?: nodes.size
+        val end =
+            if (start == nodes.lastIndex) nodes.size
+            else nodes.indexOf(from = start + 1) { it.tracePoint is SectionDelimiterTracePoint }
+                .takeIf { it != -1 } ?: nodes.size
         partRanges += ExecutionPartRange(
             part = (nodes[start].tracePoint as SectionDelimiterTracePoint).executionPart,
             range = IntRange(start + 1, end)
